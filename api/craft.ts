@@ -1,6 +1,6 @@
 import { getActiveServerKeys, parseRequestJsonBody, type HttpReq, type HttpRes } from './_keyVault.js';
 export interface CraftAttachmentPayload { name: string; mimeType: string; dataBase64?: string; textContent?: string; }
-interface CraftRequestBody { mode?: 'build' | 'plan' | 'chat' | 'create_3d' | 'image'; promptText?: string; systemPrompt?: string; attachments?: CraftAttachmentPayload[]; }
+interface CraftRequestBody { mode?: 'build' | 'plan' | 'hero' | 'chat' | 'create_3d' | 'image'; promptText?: string; systemPrompt?: string; attachments?: CraftAttachmentPayload[]; }
 const TEXT_MODEL = 'openai/gpt-oss-120b';
 const VISION_MODEL = 'qwen/qwen3.8-27b';
 interface ApprovedSupabaseAsset {
@@ -382,13 +382,13 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     return;
   }
 
-  const privatePrompt = mode === 'build' || mode === 'create_3d' ? (process.env.ZUNO_DESIGN_INTELLIGENCE_PROMPT ?? '').trim() : '';
-  const approvedAssets = mode === 'build' ? await fetchApprovedSupabaseAssets() : [];
+  const privatePrompt = mode === 'build' || mode === 'hero' || mode === 'create_3d' ? (process.env.ZUNO_DESIGN_INTELLIGENCE_PROMPT ?? '').trim() : '';
+  const approvedAssets = mode === 'build' || mode === 'hero' ? await fetchApprovedSupabaseAssets() : [];
   const systemPrompt = [
     body.systemPrompt?.trim() ?? '',
     privatePrompt,
     mode === 'build' ? BUILD_QUALITY_PROMPT : '',
-    mode === 'build' ? buildSupabaseImageRules(approvedAssets, promptText) : '',
+    mode === 'build' || mode === 'hero' ? buildSupabaseImageRules(approvedAssets, promptText) : '',
   ].filter(Boolean).join('\n\n');
   const hasImages = (body.attachments ?? []).some((a) =>
     a.dataBase64 && /^image\/(png|jpeg|jpg|webp)$/i.test(a.mimeType)
@@ -421,7 +421,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
       candidate.model,
       buildMessages(promptText, systemPrompt, body.attachments, hasImages),
       mode === 'chat' ? 0.65 : 0.25,
-      mode === 'plan' ? 4500 : 16000,
+      mode === 'plan' ? 4500 : mode === 'hero' ? 6500 : 16000,
       55000
     );
     if (!result.content) {
@@ -452,7 +452,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     // Preserve the model's art direction. Generic post-generation product cards
     // can break hierarchy and visual consistency, so only sanitize image sources.
     const imageEnforcedAnswer = rawAnswer;
-    const answer = mode === 'build'
+    const answer = mode === 'build' || mode === 'hero'
       ? sanitizeGeneratedImageSources(imageEnforcedAnswer, approvedAssets)
       : imageEnforcedAnswer;
 
