@@ -99,7 +99,7 @@ async function requestCreativeAi(
 ): Promise<string> {
   onStageUpdate('Connecting to Zuno Creative Studio...');
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 55_000);
+  const timer = setTimeout(() => controller.abort(), 170_000);
 
   try {
     onStageUpdate('Generating 3D Three.js scene & logic...');

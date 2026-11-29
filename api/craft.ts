@@ -1,6 +1,6 @@
 import { getActiveServerKeys, parseRequestJsonBody, type HttpReq, type HttpRes } from './_keyVault.js';
 export interface CraftAttachmentPayload { name: string; mimeType: string; dataBase64?: string; textContent?: string; }
-interface CraftRequestBody { mode?: 'build' | 'chat' | 'create_3d' | 'image'; promptText?: string; systemPrompt?: string; attachments?: CraftAttachmentPayload[]; }
+interface CraftRequestBody { mode?: 'build' | 'plan' | 'hero' | 'chat' | 'create_3d' | 'image'; promptText?: string; systemPrompt?: string; attachments?: CraftAttachmentPayload[]; }
 const TEXT_MODEL = 'openai/gpt-oss-120b';
 const VISION_MODEL = 'qwen/qwen3.8-27b';
 interface ApprovedSupabaseAsset {
@@ -382,13 +382,13 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     return;
   }
 
-  const privatePrompt = mode === 'build' || mode === 'create_3d' ? (process.env.ZUNO_DESIGN_INTELLIGENCE_PROMPT ?? '').trim() : '';
-  const approvedAssets = mode === 'build' ? await fetchApprovedSupabaseAssets() : [];
+  const privatePrompt = mode === 'build' || mode === 'hero' || mode === 'create_3d' ? (process.env.ZUNO_DESIGN_INTELLIGENCE_PROMPT ?? '').trim() : '';
+  const approvedAssets = mode === 'build' || mode === 'hero' ? await fetchApprovedSupabaseAssets() : [];
   const systemPrompt = [
     body.systemPrompt?.trim() ?? '',
     privatePrompt,
     mode === 'build' ? BUILD_QUALITY_PROMPT : '',
-    mode === 'build' ? buildSupabaseImageRules(approvedAssets, promptText) : '',
+    mode === 'build' || mode === 'hero' ? buildSupabaseImageRules(approvedAssets, promptText) : '',
   ].filter(Boolean).join('\n\n');
   const hasImages = (body.attachments ?? []).some((a) =>
     a.dataBase64 && /^image\/(png|jpeg|jpg|webp)$/i.test(a.mimeType)
@@ -414,15 +414,21 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
   }
 
   let lastError = 'No configured AI provider returned a response.';
+  // Keep one build phase bounded by the configured Vercel function window while
+  // allowing slow models substantially longer than the old ~55 second cutoff.
+  const requestDeadline = Date.now() + 165_000;
   for (const candidate of candidates) {
+    const remainingMs = requestDeadline - Date.now();
+    if (remainingMs < 33_000) break;
+    const providerTimeoutMs = Math.min(90_000, remainingMs - 25_000);
     const result = await callModel(
       candidate.provider,
       candidate.key,
       candidate.model,
       buildMessages(promptText, systemPrompt, body.attachments, hasImages),
       mode === 'chat' ? 0.65 : 0.25,
-      16000,
-      mode === 'build' ? 55000 : 55000
+      mode === 'plan' ? 4500 : mode === 'hero' ? 6500 : 16000,
+      providerTimeoutMs
     );
     if (!result.content) {
       lastError = result.error || candidate.provider.toUpperCase() + ' returned no content.';
@@ -430,7 +436,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     }
 
     let rawAnswer = result.content;
-    if (rawAnswer && mode === 'build' && !hasImages) {
+    if (rawAnswer && mode === 'build' && !hasImages && requestDeadline - Date.now() > 23_000) {
       const issues = inspectBuildDraft(rawAnswer);
       if (issues.length) {
         const repaired = await requestBuildRepair(
@@ -452,7 +458,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     // Preserve the model's art direction. Generic post-generation product cards
     // can break hierarchy and visual consistency, so only sanitize image sources.
     const imageEnforcedAnswer = rawAnswer;
-    const answer = mode === 'build'
+    const answer = mode === 'build' || mode === 'hero'
       ? sanitizeGeneratedImageSources(imageEnforcedAnswer, approvedAssets)
       : imageEnforcedAnswer;
 

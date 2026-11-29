@@ -1,13 +1,15 @@
 import { AlertCircle, ArrowRight, RefreshCw, Sparkles } from 'lucide-react';
 import { AppNavigation, type NavSection } from '../components/AppNavigation';
 import { PromptComposer } from '../components/PromptComposer';
-import type { PromptAttachment, StudioCapability } from '../types/project';
+import { assemblePreviewDocument } from '../utils/webBundleAssembler';
+import type { GeneratedAppBundle, PromptAttachment, StudioCapability } from '../types/project';
 
 interface HomePageProps {
   isDarkTheme: boolean;
   isServerAiReady: boolean;
   isBusy: boolean;
   busyStatus: string;
+  buildPreview: GeneratedAppBundle | null;
   errorMessage: string | null;
   promptText: string;
   capability: StudioCapability;
@@ -50,6 +52,7 @@ export function HomePage({
   isServerAiReady,
   isBusy,
   busyStatus,
+  buildPreview,
   errorMessage,
   promptText,
   capability,
@@ -109,6 +112,68 @@ export function HomePage({
             onAttachmentsChange={onAttachmentsChange}
             onSubmit={onSubmitPrompt}
           />
+
+          {isBusy && buildPreview && (
+            <section
+              aria-live="polite"
+              style={{
+                width: '100%',
+                maxWidth: 1120,
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
+                gap: 16,
+                alignItems: 'stretch',
+                marginTop: 8,
+                textAlign: 'left',
+              }}
+            >
+              <div
+                style={{
+                  border: '1px solid var(--border)',
+                  borderRadius: 18,
+                  background: 'var(--surface)',
+                  padding: 18,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'center',
+                  gap: 10,
+                  minWidth: 0,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--coral)', fontWeight: 700 }}>
+                  <Sparkles size={17} />
+                  <span>Zuno is building your website</span>
+                </div>
+                <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: 1.55 }}>
+                  The first visual section is ready. Zuno is now extending the planned design and implementing the remaining features.
+                </p>
+                <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{busyStatus}</div>
+              </div>
+              <div
+                style={{
+                  overflow: 'hidden',
+                  border: '1px solid var(--border)',
+                  borderRadius: 18,
+                  background: 'var(--surface)',
+                  minWidth: 0,
+                  minHeight: 320,
+                }}
+              >
+                <iframe
+                  title="Zuno first website section preview"
+                  srcDoc={assemblePreviewDocument(
+                    buildPreview.projectTitle,
+                    buildPreview.htmlCode,
+                    buildPreview.cssCode,
+                    buildPreview.jsCode,
+                    'zuno-first-section-preview'
+                  )}
+                  sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin"
+                  style={{ display: 'block', width: '100%', height: 460, border: 0, background: '#fff' }}
+                />
+              </div>
+            </section>
+          )}
 
           {errorMessage && (
             <div className="error-card" style={{ width: '100%' }}>

@@ -23,6 +23,7 @@ import type {
   AppProject,
   ChatThreadMessage,
   CreativeCategory,
+  GeneratedAppBundle,
   GeneratedVisualAsset,
   PromptAttachment,
   StudioCapability,
@@ -83,6 +84,7 @@ export default function App() {
 
   const [isBusy, setIsBusy] = useState(false);
   const [busyStatus, setBusyStatus] = useState('');
+  const [buildPreview, setBuildPreview] = useState<GeneratedAppBundle | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [chatMessages, setChatMessages] = useState<ChatThreadMessage[]>(() => loadChatHistory());
@@ -170,7 +172,8 @@ export default function App() {
   ) => {
     if (isBusy) return;
     setIsBusy(true);
-    setBusyStatus('Connecting to Zuno AI...');
+    setBuildPreview(null);
+    setBusyStatus('Planning your complete website...');
     setErrorMessage(null);
 
     try {
@@ -179,7 +182,8 @@ export default function App() {
         templateType,
         null,
         (stage) => setBusyStatus(stage),
-        attachments
+        attachments,
+        (preview) => setBuildPreview(preview)
       );
       setBusyStatus('Saving project...');
       const created = await storage.createProject(prompt, templateType, bundle, {
@@ -188,6 +192,7 @@ export default function App() {
       upsertProject(created);
       setIsBusy(false);
       setBusyStatus('');
+      setBuildPreview(null);
       setHomePrompt('');
       setHomeAttachments([]);
       pushRoute(`/workspace/${encodeURIComponent(created.id)}`, {
@@ -437,6 +442,7 @@ export default function App() {
           isServerAiReady={isServerAiReady}
           isBusy={isBusy}
           busyStatus={busyStatus}
+          buildPreview={buildPreview}
           errorMessage={errorMessage}
           promptText={homePrompt}
           capability={homeCapability}
