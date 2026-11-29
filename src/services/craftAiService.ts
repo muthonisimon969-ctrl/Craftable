@@ -228,7 +228,7 @@ async function executeZunoServerRequest(
   onStageUpdate('Connecting to Zuno AI...');
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 170_000);
+  const timer = setTimeout(() => controller.abort(), 175_000);
   try {
     onStageUpdate('Zuno AI is building...');
     const res = await fetch('/api/craft', {
@@ -274,7 +274,7 @@ async function executeZunoPlanningRequest(
 ): Promise<string> {
   onStageUpdate('Planning the complete website before writing code...');
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 170_000);
+  const timer = setTimeout(() => controller.abort(), 175_000);
   const planningSystemPrompt = [
     'You are Zuno\'s senior product strategist, creative director, UX architect, and frontend technical planner.',
     'Your only task is to plan the COMPLETE website from the user\'s brief. Do not write HTML, CSS, JavaScript, code, or a generic template.',
@@ -322,7 +322,7 @@ async function executeZunoHeroRequest(
 ): Promise<string> {
   onStageUpdate('Choosing the first visual direction and assembling the hero preview...');
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 170_000);
+  const timer = setTimeout(() => controller.abort(), 175_000);
   const heroSystemPrompt = [
     'You are Zuno, a world-class digital product studio building the FIRST VISIBLE SLICE of a website.',
     'Create a genuine first-viewport preview: header/navigation, a carefully art-directed hero section, and where appropriate a small first row of 2–3 relevant product or service cards. Do not build the entire site yet and do not add a footer.',
