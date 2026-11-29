@@ -267,6 +267,53 @@ async function executeZunoServerRequest(
   }
 }
 
+async function executeZunoPlanningRequest(
+  promptText: string,
+  onStageUpdate: (stage: string) => void,
+  attachments?: PromptAttachment[]
+): Promise<string> {
+  onStageUpdate('Planning the complete website before writing code...');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 170_000);
+  const planningSystemPrompt = [
+    'You are Zuno\'s senior product strategist, creative director, UX architect, and frontend technical planner.',
+    'Your only task is to plan the COMPLETE website from the user\'s brief. Do not write HTML, CSS, JavaScript, code, or a generic template.',
+    'Think through the whole experience before implementation. Identify the business goal, target audience, primary conversion action, brand personality, visual direction, palette, typography, layout rhythm, all necessary pages or in-page views, section order, real user journeys, and every interactive feature implied by the brief.',
+    'Specify the hero composition and the exact kind of image that would fit it, plus image subjects needed for the other important sections. Do not invent image URLs or claim an image-generation provider is available.',
+    'Choose only sections and features that serve this particular brief. Do not add random cards, unrelated sections, fake testimonials, invented business facts, or unnecessary features.',
+    'Include responsive behavior for mobile, tablet, and desktop, and note accessibility and functional requirements.',
+    'Return a concise but complete structured plan with headings: BUSINESS GOAL, AUDIENCE, CORE USER JOURNEY, ART DIRECTION, DESIGN SYSTEM, PAGE STRUCTURE (in order), HERO AND IMAGE DIRECTION, INTERACTIONS AND FUNCTIONAL FEATURES, RESPONSIVE PLAN, QUALITY CHECKLIST.',
+    'This plan will be passed to a separate implementation step. Be specific enough that the implementation model can follow it without guessing.'
+  ].join('\n');
+  try {
+    const res = await fetch('/api/craft', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        mode: 'plan',
+        promptText,
+        systemPrompt: planningSystemPrompt,
+        attachments: serializeAttachmentsForApi(attachments),
+      }),
+    });
+    if (!res.ok) {
+      const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(errBody?.error || `Zuno planning request failed (HTTP ${res.status}).`);
+    }
+    const data = (await res.json()) as { text?: string };
+    if (!data.text?.trim()) throw new Error('Zuno could not complete the website plan. Please retry.');
+    return data.text.trim().slice(0, 12000);
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error('Zuno planning took too long. Please retry.');
+    }
+    throw err instanceof Error ? err : new Error('Zuno could not plan this website.');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function finalizeBundle(
   userRequest: string,
   bundle: GeneratedAppBundle,
@@ -323,7 +370,24 @@ export async function generateNewApp(
     );
   }
 
+  const planningBrief = [
+    `Website brief: ${prompt}`,
+    `Category hint: ${getTemplateDisplayName(templateType)}`,
+    blueprintTemplate ? `Selected blueprint: ${blueprintTemplate.name}. ${blueprintTemplate.visualDirection}. ${blueprintTemplate.layoutBlueprint}` : '',
+  ].filter(Boolean).join('\n');
+  const websitePlan = await executeZunoPlanningRequest(planningBrief, onStageUpdate, attachments);
+  onStageUpdate('Building the website from the approved plan...');
   lines.push(
+    '',
+    'ZUNO COMPLETE WEBSITE PLAN — FOLLOW THIS PLAN AS THE SOURCE OF TRUTH:',
+    websitePlan,
+    '',
+    'Implementation requirements:',
+    '- Implement the complete planned website, not just a hero or a collection of pictures.',
+    '- Follow the planned section order, user journeys, and functional requirements. Do not invent extra sections or features.',
+    '- Choose approved Supabase images only where they genuinely fit the planned composition. Never scatter images randomly or use an unrelated image to fill space.',
+    '- Build a coherent first viewport and a complete page. Make every promised control work.',
+    '- If an image is unavailable or unsuitable, use a deliberate non-photographic composition rather than forcing a bad image.',
     '',
     'Output all sections using <<<TITLE>>>, <<<DESCRIPTION>>>, <<<SUMMARY>>>, <<<HTML>>>, <<<CSS>>>, <<<JS>>>, and <<<SUGGESTIONS>>>.'
   );
