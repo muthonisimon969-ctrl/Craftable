@@ -22,5 +22,10 @@
         { "key": "Content-Type", "value": "application/manifest+json" }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/craft.ts": {
+      "maxDuration": 180
+    }
+  }
 }
