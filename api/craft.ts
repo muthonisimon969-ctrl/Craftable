@@ -419,7 +419,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
   const requestDeadline = Date.now() + 165_000;
   for (const candidate of candidates) {
     const remainingMs = requestDeadline - Date.now();
-    if (remainingMs < 8_000) break;
+    if (remainingMs < 33_000) break;
     const providerTimeoutMs = Math.min(90_000, remainingMs - 25_000);
     const result = await callModel(
       candidate.provider,
