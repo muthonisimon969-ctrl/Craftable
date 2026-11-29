@@ -314,6 +314,57 @@ async function executeZunoPlanningRequest(
   }
 }
 
+async function executeZunoHeroRequest(
+  promptText: string,
+  websitePlan: string,
+  onStageUpdate: (stage: string) => void,
+  attachments?: PromptAttachment[]
+): Promise<string> {
+  onStageUpdate('Choosing the first visual direction and assembling the hero preview...');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 170_000);
+  const heroSystemPrompt = [
+    'You are Zuno, a world-class digital product studio building the FIRST VISIBLE SLICE of a website.',
+    'Create a genuine first-viewport preview: header/navigation, a carefully art-directed hero section, and where appropriate a small first row of 2–3 relevant product or service cards. Do not build the entire site yet and do not add a footer.',
+    'Follow the complete website plan below. The preview must be a real implementation, not a wireframe, skeleton, fake progress screen, or static illustration.',
+    'Select only the strongest relevant approved Supabase images supplied by the server. Choose images that match the requested business and composition; never scatter images randomly, invent image URLs, or substitute unrelated imagery. If no approved image is suitable, create a deliberate non-photographic composition.',
+    'Make the hero visually distinctive, with clear headline, credible supporting copy, meaningful CTA, deliberate typography, spacing, image framing, and responsive behavior.',
+    'Use semantic HTML, self-contained CSS, and vanilla JavaScript only. Make visible controls functional where applicable.',
+    'Return exact Zuno markers: <<<TITLE>>>, <<<DESCRIPTION>>>, <<<SUMMARY>>>, <<<HTML>>>, <<<CSS>>>, <<<JS>>>, <<<SUGGESTIONS>>>. HTML must be body markup only.',
+    '',
+    'USER BRIEF:',
+    promptText,
+    '',
+    'COMPLETE WEBSITE PLAN:',
+    websitePlan
+  ].join('\n');
+  try {
+    const res = await fetch('/api/craft', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        mode: 'hero',
+        promptText: heroSystemPrompt,
+        systemPrompt: 'You are Zuno\'s premium frontend designer and implementation engineer. Build the first visible website section exactly as requested. Follow the supplied plan and use only approved image URLs supplied in the server context.',
+        attachments: serializeAttachmentsForApi(attachments),
+      }),
+    });
+    if (!res.ok) {
+      const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(errBody?.error || `Zuno hero preview request failed (HTTP ${res.status}).`);
+    }
+    const data = (await res.json()) as { text?: string };
+    if (!data.text?.trim()) throw new Error('Zuno did not return a first-section preview.');
+    return data.text.trim();
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') throw new Error('The first-section preview took too long.');
+    throw err instanceof Error ? err : new Error('Zuno could not prepare the first-section preview.');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function finalizeBundle(
   userRequest: string,
   bundle: GeneratedAppBundle,
@@ -348,7 +399,8 @@ export async function generateNewApp(
   templateType: TemplateType,
   blueprintTemplate: DesignTemplate | null = null,
   onStageUpdate: (stage: string) => void = () => {},
-  attachments?: PromptAttachment[]
+  attachments?: PromptAttachment[],
+  onPreviewBundle?: (bundle: GeneratedAppBundle) => void
 ): Promise<GeneratedAppBundle> {
   const lines: string[] = [
     'BUILD EXACTLY THIS WEBSITE / APP / GAME:',
@@ -376,7 +428,20 @@ export async function generateNewApp(
     blueprintTemplate ? `Selected blueprint: ${blueprintTemplate.name}. ${blueprintTemplate.visualDirection}. ${blueprintTemplate.layoutBlueprint}` : '',
   ].filter(Boolean).join('\n');
   const websitePlan = await executeZunoPlanningRequest(planningBrief, onStageUpdate, attachments);
-  onStageUpdate('Building the website from the approved plan...');
+
+  let firstSection: GeneratedAppBundle | null = null;
+  try {
+    const heroRaw = await executeZunoHeroRequest(prompt, websitePlan, onStageUpdate, attachments);
+    const heroBundle = parseCraftAiResponse(heroRaw, null);
+    if (heroBundle.htmlCode.trim() && heroBundle.cssCode.trim()) {
+      firstSection = heroBundle;
+      onPreviewBundle?.(heroBundle);
+      onStageUpdate('The first section is visible. Zuno is building the rest of the planned website...');
+    }
+  } catch {
+    onStageUpdate('Preparing the complete website from the plan...');
+  }
+
   lines.push(
     '',
     'ZUNO COMPLETE WEBSITE PLAN — FOLLOW THIS PLAN AS THE SOURCE OF TRUTH:',
@@ -388,10 +453,14 @@ export async function generateNewApp(
     '- Choose approved Supabase images only where they genuinely fit the planned composition. Never scatter images randomly or use an unrelated image to fill space.',
     '- Build a coherent first viewport and a complete page. Make every promised control work.',
     '- If an image is unavailable or unsuitable, use a deliberate non-photographic composition rather than forcing a bad image.',
+    firstSection ? 'FIRST-SECTION PREVIEW TO CONTINUE: preserve its visual direction, header, hero composition, and approved image choices where appropriate. Extend it into the complete planned website; do not discard it and start an unrelated design.' : '',
+    firstSection ? 'Initial preview HTML:\n' + firstSection.htmlCode.slice(0, 9000) : '',
+    firstSection ? 'Initial preview CSS:\n' + firstSection.cssCode.slice(0, 7000) : '',
     '',
     'Output all sections using <<<TITLE>>>, <<<DESCRIPTION>>>, <<<SUMMARY>>>, <<<HTML>>>, <<<CSS>>>, <<<JS>>>, and <<<SUGGESTIONS>>>.'
   );
 
+  onStageUpdate('Building the complete website and implementing its planned features...');
   const rawText = await executeZunoServerRequest(lines.join('\n'), onStageUpdate, attachments);
   const bundle = parseCraftAiResponse(rawText, null);
   return finalizeBundle(prompt, bundle, null, onStageUpdate);
