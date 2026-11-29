@@ -227,7 +227,7 @@ function inspectBuildDraft(answer: string): string[] {
 }
 
 
-type AIProvider = 'groq' | 'openrouter';
+type AIProvider = 'groq' | 'openrouter' | 'gemini';
 
 interface ModelCallResult {
   content: string | null;
@@ -245,37 +245,50 @@ async function callModel(
 ): Promise<ModelCallResult> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const isGemini = provider === 'gemini';
   const endpoint = provider === 'openrouter'
     ? 'https://openrouter.ai/api/v1/chat/completions'
-    : 'https://api.groq.com/openai/v1/chat/completions';
+    : provider === 'groq'
+      ? 'https://api.groq.com/openai/v1/chat/completions'
+      : 'https://generativelanguage.googleapis.com/v1beta/interactions';
   try {
     const headers: Record<string, string> = {
-      Authorization: 'Bearer ' + apiKey,
       'Content-Type': 'application/json',
+      ...(isGemini ? { 'x-goog-api-key': apiKey } : { Authorization: 'Bearer ' + apiKey }),
     };
     if (provider === 'openrouter') {
       headers['HTTP-Referer'] = 'https://craftable-nu.vercel.app';
       headers['X-Title'] = 'Zuno AI';
     }
+    const geminiMessages = messages as Array<{ role?: string; content?: unknown }>;
+    const systemInstruction = geminiMessages
+      .filter((message) => message.role === 'system')
+      .map((message) => typeof message.content === 'string' ? message.content : '')
+      .filter(Boolean)
+      .join('\\n\\n');
+    const userInput = geminiMessages
+      .filter((message) => message.role !== 'system')
+      .map((message) => typeof message.content === 'string' ? message.content : '')
+      .filter(Boolean)
+      .join('\\n\\n');
+    const requestBody = isGemini
+      ? { model, input: userInput, ...(systemInstruction ? { system_instruction: systemInstruction } : {}), store: false }
+      : { model, messages, temperature, max_tokens: maxTokens };
     const upstream = await fetch(endpoint, {
       method: 'POST',
       headers,
       signal: controller.signal,
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature,
-        max_tokens: maxTokens,
-      }),
+      body: JSON.stringify(requestBody),
     });
     const payload = await upstream.json().catch(() => null) as {
       choices?: Array<{ message?: { content?: string | Array<{ type?: string; text?: string }> } }>;
+      output_text?: string;
       error?: { message?: string };
     } | null;
     if (!upstream.ok) {
       return { content: null, error: payload?.error?.message || provider.toUpperCase() + ' returned HTTP ' + upstream.status };
     }
-    const responseContent = payload?.choices?.[0]?.message?.content;
+    const responseContent = isGemini ? payload?.output_text : payload?.choices?.[0]?.message?.content;
     const content = typeof responseContent === 'string'
       ? responseContent.trim()
       : Array.isArray(responseContent)
@@ -341,18 +354,20 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
   res.setHeader('Cache-Control', 'no-store');
   const { keys } = await getActiveServerKeys();
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim() ?? '';
+  const geminiKey = process.env.GEMINI_API_KEY?.trim() ?? '';
   const hasGroq = keys.length > 0;
   const hasOpenRouter = openRouterKey.length >= 16;
+  const hasGemini = geminiKey.length >= 16;
 
   if (req.method === 'GET') {
     res.status(200).json({
-      ready: hasGroq || hasOpenRouter,
-      aiName: 'Zuno AI powered by Groq + OpenRouter',
-      providers: { groq: hasGroq, openrouter: hasOpenRouter },
+      ready: hasGroq || hasOpenRouter || hasGemini,
+      aiName: 'Zuno AI powered by Gemini + Groq',
+      providers: { gemini: hasGemini, groq: hasGroq, openrouter: hasOpenRouter },
       capabilities: {
-        chat: hasGroq || hasOpenRouter,
-        build: hasGroq || hasOpenRouter,
-        create3d: hasGroq || hasOpenRouter,
+        chat: hasGroq || hasOpenRouter || hasGemini,
+        build: hasGemini || hasGroq || hasOpenRouter,
+        create3d: hasGemini || hasGroq || hasOpenRouter,
         image: false,
         vision: hasGroq || hasOpenRouter,
       },
@@ -364,10 +379,10 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     res.status(405).json({ error: 'Method not allowed' });
     return;
   }
-  if (!hasGroq && !hasOpenRouter) {
+  if (!hasGroq && !hasOpenRouter && !hasGemini) {
     res.status(503).json({
       code: 'MISSING_SERVER_KEY',
-      error: 'Configure GROQ_API_KEY or OPENROUTER_API_KEY in the Vercel project environment.',
+      error: 'Configure GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY in the Vercel project environment.',
     });
     return;
   }
@@ -399,16 +414,23 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     ? process.env.OPENROUTER_VISION_MODEL
     : process.env.OPENROUTER_MODEL)?.trim() || (hasImages ? VISION_MODEL : TEXT_MODEL);
 
-  // Route expensive creation work to OpenRouter first; keep conversational latency low with Groq.
-  // Image understanding prefers Groq's configured vision model, then attempts OpenRouter fallback.
+  // Gemini owns website/3D creation. Groq remains the first choice for ordinary conversation.
+  // Image attachments continue through the existing vision-capable providers.
   const candidates: Array<{ provider: AIProvider; key: string; model: string }> = [];
+  const geminiModel = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
+  const addGemini = () => { if (hasGemini && !hasImages) candidates.push({ provider: 'gemini', key: geminiKey, model: geminiModel }); };
   const addGroq = () => { if (hasGroq) keys.forEach((key) => candidates.push({ provider: 'groq', key, model: groqModel })); };
   const addOpenRouter = () => { if (hasOpenRouter) candidates.push({ provider: 'openrouter', key: openRouterKey, model: openRouterModel }); };
 
-  if (hasImages || mode === 'chat') {
+  if (mode === 'chat') {
+    addGroq();
+    addOpenRouter();
+    addGemini();
+  } else if (hasImages) {
     addGroq();
     addOpenRouter();
   } else {
+    addGemini();
     addOpenRouter();
     addGroq();
   }
