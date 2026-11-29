@@ -414,7 +414,13 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
   }
 
   let lastError = 'No configured AI provider returned a response.';
+  // Keep one build phase bounded by the configured Vercel function window while
+  // allowing slow models substantially longer than the old ~55 second cutoff.
+  const requestDeadline = Date.now() + 165_000;
   for (const candidate of candidates) {
+    const remainingMs = requestDeadline - Date.now();
+    if (remainingMs < 8_000) break;
+    const providerTimeoutMs = Math.min(90_000, remainingMs - 25_000);
     const result = await callModel(
       candidate.provider,
       candidate.key,
@@ -422,7 +428,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
       buildMessages(promptText, systemPrompt, body.attachments, hasImages),
       mode === 'chat' ? 0.65 : 0.25,
       mode === 'plan' ? 4500 : mode === 'hero' ? 6500 : 16000,
-      55000
+      providerTimeoutMs
     );
     if (!result.content) {
       lastError = result.error || candidate.provider.toUpperCase() + ' returned no content.';
@@ -430,7 +436,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     }
 
     let rawAnswer = result.content;
-    if (rawAnswer && mode === 'build' && !hasImages) {
+    if (rawAnswer && mode === 'build' && !hasImages && requestDeadline - Date.now() > 23_000) {
       const issues = inspectBuildDraft(rawAnswer);
       if (issues.length) {
         const repaired = await requestBuildRepair(
