@@ -120,7 +120,7 @@ export function HomePage({
                 width: '100%',
                 maxWidth: 1120,
                 display: 'grid',
-                gridTemplateColumns: 'minmax(220px, 0.7fr) minmax(0, 1.3fr)',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
                 gap: 16,
                 alignItems: 'stretch',
                 marginTop: 8,
