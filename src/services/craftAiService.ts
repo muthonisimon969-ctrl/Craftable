@@ -228,7 +228,7 @@ async function executeZunoServerRequest(
   onStageUpdate('Connecting to Zuno AI...');
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 54_000);
+  const timer = setTimeout(() => controller.abort(), 175_000);
   try {
     onStageUpdate('Zuno AI is building...');
     const res = await fetch('/api/craft', {
