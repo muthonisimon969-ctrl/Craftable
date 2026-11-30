@@ -528,8 +528,8 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
 
     // Preserve the model's art direction. Responsive guardrails are additive.
     const answer = mode === 'build'
-      ? sanitizeGeneratedImageSources(imageEnforcedAnswer, approvedAssets)
-      : imageEnforcedAnswer;
+      ? sanitizeGeneratedImageSources(rawAnswer, approvedAssets)
+      : rawAnswer;
 
     res.status(200).json({
       text: answer,
