@@ -227,6 +227,12 @@ function inspectBuildDraft(answer: string, promptText = ''): string[] {
     }
     if (!/class\s*=\s*[\"'][^\"']*\bzuno-product-grid\b/i.test(html) || !/\.zuno-product-grid\b/i.test(css) || !/grid-template-columns\s*:\s*repeat\(\s*2\s*,/i.test(css)) {
       issues.push('The commerce product collection is missing its two-card mobile grid contract.');
+    if (!/class\s*=\s*[\"'][^\"']*\bzuno-product-card\b/i.test(html) || !/\.zuno-product-card\b/i.test(css)) {
+      issues.push('Commerce product cards are missing the compact .zuno-product-card component styling.');
+    }
+    if (!/width\s*:\s*min\(\s*64vw\s*,\s*270px\s*\)/i.test(css)) {
+      issues.push('The mobile hero does not implement the agreed compact width and generous side margins.');
+    }
     }
     if (!/@media\s*\([^)]*max-width\s*:\s*640px/i.test(css) || !/@media\s*\([^)]*min-width\s*:\s*1024px/i.test(css)) {
       issues.push('The commerce layout is missing explicit phone and desktop responsive rules.');
