@@ -216,6 +216,7 @@ function inspectBuildDraft(answer: string, promptText = ''): string[] {
   }
   if (!/(?:@media\s*\(|clamp\s*\(|minmax\s*\()/i.test(css)) {
     issues.push('The CSS has no clear responsive layout strategy for phone and desktop sizes.');
+  }
   const isCommerceBuild = /\b(?:online shop|online store|e-?commerce|storefront|product catalog|product catalogue|product listing|product page|shop|store|retail|marketplace|sell products|buy products|fashion|clothing|apparel|electronics|gadgets)\b/i.test(promptText);
   if (isCommerceBuild) {
     if (!/class\s*=\s*[\"'][^\"']*\bzuno-hero-layout\b/i.test(html) || !/\.zuno-hero-layout\b/i.test(css)) {
@@ -230,7 +231,6 @@ function inspectBuildDraft(answer: string, promptText = ''): string[] {
     if (!/@media\s*\([^)]*max-width\s*:\s*640px/i.test(css) || !/@media\s*\([^)]*min-width\s*:\s*1024px/i.test(css)) {
       issues.push('The commerce layout is missing explicit phone and desktop responsive rules.');
     }
-  }
   }
   if (/<(?:button|a)\b/i.test(html) && !js.trim()) {
     issues.push('The interface contains controls but has no JavaScript behavior or interaction handling.');
