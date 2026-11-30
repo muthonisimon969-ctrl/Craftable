@@ -31,7 +31,7 @@ const KENYAN_PROMPT_KEYWORDS = [
   'east africa',
 ];
 
-const EXTERNAL_BROKEN_IMG_REGEX = /<img\b[^>]*\bsrc\s*=\s*["']https?:\/\/[^"']+["']/i;
+const EXTERNAL_BROKEN_IMG_REGEX = /<img\b[^>]*\bsrc\s*=\s*["']https?:\/\/(?!vlrpiosbqssfnycutzje\.supabase\.co\/storage\/v1\/object\/public\/zuno-product-images\/)[^"']+["']/i;
 const PLACEHOLDER_TEXT_REGEX = /\b(lorem ipsum|dolor sit amet|coming soon placeholder|todo:)\b/i;
 const FIXED_HUGE_WIDTH_REGEX = /(?<![a-z-])width\s*:\s*(9\d{2}|[1-9]\d{3,})px\b/i;
 
