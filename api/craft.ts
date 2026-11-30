@@ -197,7 +197,7 @@ const BUILD_QUALITY_PROMPT = `ZUNO WORLD-CLASS WEB DESIGN STANDARD — SERVER-EN
 - Before returning, privately review hierarchy, contrast, spacing, mobile navigation, every interaction, form validation, empty/error/success states, and JavaScript syntax. Fix weaknesses before output.
 - When editing an existing project, preserve its established design and working features; make only the requested changes.\n- Return the required Zuno output markers exactly.`;
 
-function inspectBuildDraft(answer: string): string[] {
+function inspectBuildDraft(answer: string, promptText = ''): string[] {
   const read = (name: string) => {
     const match = new RegExp('<<<' + name + '>>>([\\s\\S]*?)(?=<<<(?:TITLE|DESCRIPTION|SUMMARY|HTML|CSS|JS|SUGGESTIONS)>>>|$)', 'i').exec(answer);
     return match?.[1]?.trim() ?? '';
@@ -456,7 +456,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
 
     let rawAnswer = result.content;
     if (rawAnswer && mode === 'build' && !hasImages) {
-      const issues = inspectBuildDraft(rawAnswer);
+      const issues = inspectBuildDraft(rawAnswer, promptText);
       if (issues.length) {
         const repaired = await requestBuildRepair(
           candidate.provider,
@@ -468,7 +468,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
           systemPrompt
         );
         if (repaired) {
-          const remainingIssues = inspectBuildDraft(repaired);
+          const remainingIssues = inspectBuildDraft(repaired, promptText);
           if (remainingIssues.length < issues.length) rawAnswer = repaired;
         }
       }
