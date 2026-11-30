@@ -195,14 +195,14 @@ export function auditGeneratedBundle(
 
   // 5. Image presentation and accessibility. These checks are deliberately
   // scoped to pages that actually render images; text-led designs remain valid.
-  const imageTags = htmlCode.match(/<img\\b[^>]*>/gi) ?? [];
+  const imageTags = htmlCode.match(/<img\b[^>]*>/gi) ?? [];
   const imageAltOk = imageTags.every((tag) =>
-    /\\balt\\s*=\\s*([\"'][^\"']*[\"']|[^\\s>]+)/i.test(tag)
+    /\balt\s*=\s*([\"'][^\"']*[\"']|[^\s>]+)/i.test(tag)
   );
   const imageFitOk = imageTags.length === 0 ||
-    /object-fit\\s*:/i.test(cssCode) || /object-fit\\s*=/i.test(htmlCode);
+    /object-fit\s*:/i.test(cssCode) || /object-fit\s*=/i.test(htmlCode);
   const imageFrameOk = imageTags.length === 0 ||
-    /(?:aspect-ratio|height\\s*:|min-height\\s*:)/i.test(cssCode);
+    /(?:aspect-ratio|height\s*:|min-height\s*:)/i.test(cssCode);
   const imagePresentationOk = imageAltOk && imageFitOk && imageFrameOk;
   checks.push({
     id: 'image_presentation',
@@ -220,7 +220,7 @@ export function auditGeneratedBundle(
   });
 
   // Commerce and hospitality briefs should not silently ship as text-only pages.
-  const expectsVisualProducts = /\\b(online shop|online store|e-?commerce|storefront|product catalog(?:ue)?|product listing|retail|marketplace|electronics|gadgets|fashion|clothing|apparel|restaurant|cafe|bakery|food truck|catering|menu)\\b/i.test(prompt);
+  const expectsVisualProducts = /\b(online shop|online store|e-?commerce|storefront|product catalog(?:ue)?|product listing|retail|marketplace|electronics|gadgets|fashion|clothing|apparel|restaurant|cafe|bakery|food truck|catering|menu)\b/i.test(prompt);
   const commerceVisualsOk = !expectsVisualProducts || imageTags.length > 0;
   checks.push({
     id: 'industry_imagery',
@@ -234,7 +234,7 @@ export function auditGeneratedBundle(
   // 6. Basic keyboard and touch-accessibility signals. Static checks cannot
   // calculate rendered contrast or prove target dimensions, so they avoid
   // claiming a full accessibility audit.
-  const hasFocusTreatment = /:focus-visible|:focus\\b/i.test(cssCode);
+  const hasFocusTreatment = /:focus-visible|:focus\b/i.test(cssCode);
   checks.push({
     id: 'keyboard_focus',
     label: 'Keyboard focus visibility',
@@ -243,7 +243,7 @@ export function auditGeneratedBundle(
       ? 'A focus or focus-visible style is present.'
       : 'Add a visible :focus-visible treatment for keyboard users.',
   });
-  const hasTouchTargetSizing = /(?:min-height\\s*:\\s*(?:44|4[5-9]|[5-9]\\d|\\d{3,})px|padding\\s*:\\s*(?:1[2-9]|[2-9]\\d)px)/i.test(cssCode);
+  const hasTouchTargetSizing = /(?:min-height\s*:\s*(?:44|4[5-9]|[5-9]\d|\d{3,})px|padding\s*:\s*(?:1[2-9]|[2-9]\d)px)/i.test(cssCode);
   checks.push({
     id: 'touch_targets',
     label: 'Touch-friendly controls',
