@@ -201,7 +201,7 @@ const BUILD_QUALITY_PROMPT = `ZUNO WORLD-CLASS WEB DESIGN STANDARD — SERVER-EN
 function enforceCommerceResponsiveCss(answer: string, promptText: string): string {
   const isCommerceBuild = /\b(?:online shop|online store|e-?commerce|storefront|product catalog|product catalogue|product listing|product page|shop|store|retail|marketplace|sell products|buy products|fashion|clothing|apparel|electronics|gadgets)\b/i.test(promptText);
   if (!isCommerceBuild) return answer;
-  const contractCss = \`
+  const contractCss = `
 /* ZUNO RESPONSIVE COMMERCE CONTRACT — additive layout guardrails; preserves brand colors and typography. */
 .zuno-product-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:clamp(12px,3vw,20px); }
 .zuno-product-card { display:flex; flex-direction:column; min-width:0; height:100%; }
@@ -223,7 +223,7 @@ function enforceCommerceResponsiveCss(answer: string, promptText: string): strin
   .zuno-hero-media img { display:block; width:100%; height:100%; object-fit:contain; object-position:center; }
   .zuno-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
-@media (min-width:1440px) { .zuno-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }\`;
+@media (min-width:1440px) { .zuno-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }`;
   const cssSection = /(<<<CSS>>>)([\s\S]*?)(?=<<<JS>>>)/i;
   if (!cssSection.test(answer)) return answer;
   return answer.replace(cssSection, (_whole, marker: string, css: string) => marker + css + "\n\n" + contractCss + "\n");
