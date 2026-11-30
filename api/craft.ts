@@ -197,6 +197,38 @@ const BUILD_QUALITY_PROMPT = `ZUNO WORLD-CLASS WEB DESIGN STANDARD — SERVER-EN
 - Before returning, privately review hierarchy, contrast, spacing, mobile navigation, every interaction, form validation, empty/error/success states, and JavaScript syntax. Fix weaknesses before output.
 - When editing an existing project, preserve its established design and working features; make only the requested changes.\n- Return the required Zuno output markers exactly.`;
 
+
+function enforceCommerceResponsiveCss(answer: string, promptText: string): string {
+  const isCommerceBuild = /\b(?:online shop|online store|e-?commerce|storefront|product catalog|product catalogue|product listing|product page|shop|store|retail|marketplace|sell products|buy products|fashion|clothing|apparel|electronics|gadgets)\b/i.test(promptText);
+  if (!isCommerceBuild) return answer;
+  const contractCss = \`
+/* ZUNO RESPONSIVE COMMERCE CONTRACT — additive layout guardrails; preserves brand colors and typography. */
+.zuno-product-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:clamp(12px,3vw,20px); }
+.zuno-product-card { display:flex; flex-direction:column; min-width:0; height:100%; }
+.zuno-product-card img, .zuno-product-card .zuno-product-image {
+  display:block; width:100%; aspect-ratio:1 / 1; object-fit:contain; object-position:center;
+}
+@media (max-width:640px) {
+  .zuno-hero-layout { display:flex; flex-direction:column; align-items:center; gap:clamp(16px,4vw,24px); }
+  .zuno-hero-media { width:min(64vw,270px) !important; max-width:calc(100% - 32px) !important; aspect-ratio:2 / 3 !important; height:auto !important; margin-inline:auto !important; overflow:hidden; border-radius:20px; }
+  .zuno-hero-media img { display:block; width:100%; height:100%; object-fit:contain; object-position:center; }
+  .zuno-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+}
+@media (min-width:641px) and (max-width:1023px) {
+  .zuno-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (min-width:1024px) {
+  .zuno-hero-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:clamp(32px,5vw,72px); max-width:1280px; margin-inline:auto; }
+  .zuno-hero-media { width:100%; max-width:560px; aspect-ratio:4 / 5; height:auto; justify-self:center; overflow:hidden; }
+  .zuno-hero-media img { display:block; width:100%; height:100%; object-fit:contain; object-position:center; }
+  .zuno-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (min-width:1440px) { .zuno-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }\`;
+  const cssSection = /(<<<CSS>>>)([\s\S]*?)(?=<<<JS>>>)/i;
+  if (!cssSection.test(answer)) return answer;
+  return answer.replace(cssSection, (_whole, marker: string, css: string) => marker + css + "\n\n" + contractCss + "\n");
+}
+
 function inspectBuildDraft(answer: string, promptText = ''): string[] {
   const read = (name: string) => {
     const match = new RegExp('<<<' + name + '>>>([\\s\\S]*?)(?=<<<(?:TITLE|DESCRIPTION|SUMMARY|HTML|CSS|JS|SUGGESTIONS)>>>|$)', 'i').exec(answer);
@@ -228,14 +260,24 @@ function inspectBuildDraft(answer: string, promptText = ''): string[] {
     if (!/class\s*=\s*[\"'][^\"']*\bzuno-product-grid\b/i.test(html) || !/\.zuno-product-grid\b/i.test(css) || !/grid-template-columns\s*:\s*repeat\(\s*2\s*,/i.test(css)) {
       issues.push('The commerce product collection is missing its two-card mobile grid contract.');
     }
-    if (!/class\s*=\s*[\"'][^\"']*\bzuno-product-card\b/i.test(html) || !/\.zuno-product-card\b/i.test(css)) {
+    if (!/class\s*=\s*["'][^"']*\bzuno-product-card\b/i.test(html) || !/\.zuno-product-card\b/i.test(css)) {
       issues.push('Commerce product cards are missing the compact .zuno-product-card component styling.');
+    }
+    if (!/\.zuno-product-card\s+img[\s\S]{0,240}aspect-ratio\s*:\s*1\s*\/\s*1/i.test(css) ||
+        !/\.zuno-product-card\s+img[\s\S]{0,240}object-fit\s*:\s*contain/i.test(css)) {
+      issues.push('Product card images must use consistent square 1:1 frames and contain-fit product photography.');
     }
     if (!/width\s*:\s*min\(\s*64vw\s*,\s*270px\s*\)/i.test(css)) {
       issues.push('The mobile hero does not implement the agreed compact width and generous side margins.');
     }
     if (!/@media\s*\([^)]*max-width\s*:\s*640px/i.test(css) || !/@media\s*\([^)]*min-width\s*:\s*1024px/i.test(css)) {
       issues.push('The commerce layout is missing explicit phone and desktop responsive rules.');
+    }
+    if (!/@media\s*\([^)]*min-width\s*:\s*1024px[\s\S]*?\.zuno-hero-layout[\s\S]{0,500}grid-template-columns\s*:/i.test(css)) {
+      issues.push('The desktop hero must use a balanced two-column split composition.');
+    }
+    if (!/@media\s*\([^)]*min-width\s*:\s*1024px[\s\S]*?\.zuno-product-grid[\s\S]{0,300}grid-template-columns\s*:\s*repeat\(\s*[34]\s*,/i.test(css)) {
+      issues.push('The desktop product collection must expand to three or four columns.');
     }
   }
   if (/<(?:button|a)\b/i.test(html) && !js.trim()) {
@@ -451,28 +493,40 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     }
 
     let rawAnswer = result.content;
-    if (rawAnswer && mode === 'build' && !hasImages) {
-      const issues = inspectBuildDraft(rawAnswer, promptText);
-      if (issues.length) {
-        const repaired = await requestBuildRepair(
-          candidate.provider,
-          candidate.key,
-          candidate.model,
-          promptText,
-          rawAnswer,
-          issues,
-          systemPrompt
-        );
-        if (repaired) {
-          const remainingIssues = inspectBuildDraft(repaired, promptText);
-          if (remainingIssues.length < issues.length) rawAnswer = repaired;
+    if (rawAnswer && mode === 'build') {
+      // Review every build, including image/reference-driven builds. Attachments
+      // must not bypass the responsive layout and structure quality gate.
+      rawAnswer = enforceCommerceResponsiveCss(rawAnswer, promptText);
+      let issues = inspectBuildDraft(rawAnswer, promptText);
+      for (let repairPass = 0; issues.length > 0 && repairPass < 2; repairPass += 1) {
+        const repaired = await requestBuildRepair(candidate.provider, candidate.key, candidate.model, promptText, rawAnswer, issues, systemPrompt);
+        if (!repaired) break;
+        const candidateAnswer = enforceCommerceResponsiveCss(repaired, promptText);
+        const remainingIssues = inspectBuildDraft(candidateAnswer, promptText);
+        if (remainingIssues.length === 0) {
+          rawAnswer = candidateAnswer;
+          issues = [];
+          break;
         }
+        if (remainingIssues.length < issues.length) {
+          rawAnswer = candidateAnswer;
+          issues = remainingIssues;
+        } else {
+          break;
+        }
+      }
+      if (issues.length > 0) {
+        res.status(422).json({
+          code: 'BUILD_QUALITY_GATE_FAILED',
+          error: 'Zuno could not verify the required responsive website structure. Please retry the build.',
+          qualityReview: 'failed',
+          issues,
+        });
+        return;
       }
     }
 
-    // Preserve the model's art direction. Generic post-generation product cards
-    // can break hierarchy and visual consistency, so only sanitize image sources.
-    const imageEnforcedAnswer = rawAnswer;
+    // Preserve the model's art direction. Responsive guardrails are additive.
     const answer = mode === 'build'
       ? sanitizeGeneratedImageSources(imageEnforcedAnswer, approvedAssets)
       : imageEnforcedAnswer;
@@ -482,7 +536,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
       model: candidate.model,
       provider: candidate.provider,
       fallbackUsed: candidates.indexOf(candidate) > 0,
-      qualityReview: mode === 'build' ? 'checked' : undefined,
+      qualityReview: mode === 'build' ? 'passed' : undefined,
     });
     return;
   }
