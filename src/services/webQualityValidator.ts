@@ -193,7 +193,67 @@ export function auditGeneratedBundle(
       : 'Uses self-contained visuals and realistic domain copy.',
   });
 
-  // 5. JavaScript interactivity & syntax integrity
+  // 5. Image presentation and accessibility. These checks are deliberately
+  // scoped to pages that actually render images; text-led designs remain valid.
+  const imageTags = htmlCode.match(/<img\\b[^>]*>/gi) ?? [];
+  const imageAltOk = imageTags.every((tag) =>
+    /\\balt\\s*=\\s*([\"'][^\"']*[\"']|[^\\s>]+)/i.test(tag)
+  );
+  const imageFitOk = imageTags.length === 0 ||
+    /object-fit\\s*:/i.test(cssCode) || /object-fit\\s*=/i.test(htmlCode);
+  const imageFrameOk = imageTags.length === 0 ||
+    /(?:aspect-ratio|height\\s*:|min-height\\s*:)/i.test(cssCode);
+  const imagePresentationOk = imageAltOk && imageFitOk && imageFrameOk;
+  checks.push({
+    id: 'image_presentation',
+    label: 'Image framing & accessibility',
+    passed: imagePresentationOk,
+    detail: imagePresentationOk
+      ? imageTags.length === 0
+        ? 'No photographic images require framing checks.'
+        : 'Images include alt text and explicit fit/frame rules.'
+      : [
+          !imageAltOk ? 'Add descriptive alt text to every image.' : '',
+          !imageFitOk ? 'Set object-fit intentionally (contain for isolated products, cover for lifestyle imagery).' : '',
+          !imageFrameOk ? 'Give image containers a deliberate aspect ratio or height.' : '',
+        ].filter(Boolean).join(' '),
+  });
+
+  // Commerce and hospitality briefs should not silently ship as text-only pages.
+  const expectsVisualProducts = /\\b(online shop|online store|e-?commerce|storefront|product catalog(?:ue)?|product listing|retail|marketplace|electronics|gadgets|fashion|clothing|apparel|restaurant|cafe|bakery|food truck|catering|menu)\\b/i.test(prompt);
+  const commerceVisualsOk = !expectsVisualProducts || imageTags.length > 0;
+  checks.push({
+    id: 'industry_imagery',
+    label: 'Industry-relevant imagery',
+    passed: commerceVisualsOk,
+    detail: commerceVisualsOk
+      ? 'The page includes imagery where the business brief calls for visual product or food presentation, or uses a non-commerce layout.'
+      : 'This business type normally needs visible product or food imagery; add relevant approved assets or explain that none are available.',
+  });
+
+  // 6. Basic keyboard and touch-accessibility signals. Static checks cannot
+  // calculate rendered contrast or prove target dimensions, so they avoid
+  // claiming a full accessibility audit.
+  const hasFocusTreatment = /:focus-visible|:focus\\b/i.test(cssCode);
+  checks.push({
+    id: 'keyboard_focus',
+    label: 'Keyboard focus visibility',
+    passed: hasFocusTreatment,
+    detail: hasFocusTreatment
+      ? 'A focus or focus-visible style is present.'
+      : 'Add a visible :focus-visible treatment for keyboard users.',
+  });
+  const hasTouchTargetSizing = /(?:min-height\\s*:\\s*(?:44|4[5-9]|[5-9]\\d|\\d{3,})px|padding\\s*:\\s*(?:1[2-9]|[2-9]\\d)px)/i.test(cssCode);
+  checks.push({
+    id: 'touch_targets',
+    label: 'Touch-friendly controls',
+    passed: hasTouchTargetSizing,
+    detail: hasTouchTargetSizing
+      ? 'The stylesheet includes a likely touch-friendly control size or spacing rule.'
+      : 'Ensure primary buttons and navigation controls are at least 44px high or have equivalent touch spacing.',
+  });
+
+  // 7. JavaScript interactivity & syntax integrity
   const hasJsListeners =
     /addEventListener/i.test(jsCode) ||
     /onclick/i.test(jsCode) ||
@@ -214,7 +274,7 @@ export function auditGeneratedBundle(
       : 'Balanced JavaScript syntax with active event listeners and clean UI feedback.',
   });
 
-  // 6. Industry, manual-payment preference & Kenyan context alignment
+  // 8. Industry, manual-payment preference & Kenyan context alignment
   const lowerPrompt = prompt.toLowerCase();
   const expectsKenyan =
     KENYAN_PROMPT_KEYWORDS.some((kw) => lowerPrompt.includes(kw)) ||
