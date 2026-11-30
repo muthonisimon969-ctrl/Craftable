@@ -197,7 +197,7 @@ const BUILD_QUALITY_PROMPT = `ZUNO WORLD-CLASS WEB DESIGN STANDARD — SERVER-EN
 - Before returning, privately review hierarchy, contrast, spacing, mobile navigation, every interaction, form validation, empty/error/success states, and JavaScript syntax. Fix weaknesses before output.
 - When editing an existing project, preserve its established design and working features; make only the requested changes.\n- Return the required Zuno output markers exactly.`;
 
-function inspectBuildDraft(answer: string): string[] {
+function inspectBuildDraft(answer: string, promptText = ''): string[] {
   const read = (name: string) => {
     const match = new RegExp('<<<' + name + '>>>([\\s\\S]*?)(?=<<<(?:TITLE|DESCRIPTION|SUMMARY|HTML|CSS|JS|SUGGESTIONS)>>>|$)', 'i').exec(answer);
     return match?.[1]?.trim() ?? '';
@@ -222,6 +222,31 @@ function inspectBuildDraft(answer: string): string[] {
   }
   if (/lorem ipsum|coming soon|placeholder text|your company name|product name here/i.test(html)) {
     issues.push('The page still contains placeholder copy instead of useful, specific content.');
+  }
+  // Focused visual/accessibility checks feed the existing one-pass repair.
+  // Only inspect image rules when the generated page actually includes images.
+  const imageTags = html.match(/<img\b[^>]*>/gi) ?? [];
+  if (imageTags.length > 0) {
+    const missingAlt = imageTags.some((tag) => !/\balt\s*=\s*["'][^"']+["']/i.test(tag));
+    if (missingAlt) issues.push('Every image needs meaningful, non-empty alt text.');
+    if (!/object-fit\s*:/i.test(css)) {
+      issues.push('Add deliberate image fitting: contain for isolated product photography and cover for intentional lifestyle crops.');
+    }
+    if (!/(?:aspect-ratio|height\s*:|min-height\s*:)/i.test(css)) {
+      issues.push('Give image containers a consistent aspect ratio or explicit responsive height.');
+    }
+  }
+
+  const commerceBrief = /\b(online shop|online store|e-?commerce|storefront|product catalog(?:ue)?|product listing|retail|marketplace|electronics|gadgets|fashion|clothing|apparel|restaurant|cafe|bakery|food truck|catering|menu)\b/i.test(promptText);
+  if (commerceBrief && imageTags.length === 0) {
+    issues.push('This commerce or hospitality brief needs visible relevant imagery. Use only approved supplied assets; do not invent image URLs.');
+  }
+
+  if (/<(?:button|a)\b/i.test(html) && !/:focus-visible|:focus\b/i.test(css)) {
+    issues.push('Add a clearly visible keyboard focus style for interactive controls.');
+  }
+  if (/<(?:button|a)\b/i.test(html) && !/(?:min-height\s*:\s*(?:44|4[5-9]|[5-9]\d|\d{3,})px|padding\s*:\s*(?:1[2-9]|[2-9]\d)px)/i.test(css)) {
+    issues.push('Make primary controls comfortable to tap on phones, targeting at least 44px height or equivalent spacing.');
   }
   return issues;
 }
@@ -431,7 +456,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
 
     let rawAnswer = result.content;
     if (rawAnswer && mode === 'build' && !hasImages) {
-      const issues = inspectBuildDraft(rawAnswer);
+      const issues = inspectBuildDraft(rawAnswer, promptText);
       if (issues.length) {
         const repaired = await requestBuildRepair(
           candidate.provider,
@@ -443,7 +468,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
           systemPrompt
         );
         if (repaired) {
-          const remainingIssues = inspectBuildDraft(repaired);
+          const remainingIssues = inspectBuildDraft(repaired, promptText);
           if (remainingIssues.length < issues.length) rawAnswer = repaired;
         }
       }
