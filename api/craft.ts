@@ -534,7 +534,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
           mode === 'chat'
             ? `CURRENT REQUEST ENGINE (verified server routing): provider=${candidate.provider}; model=${candidate.model}. This is the model/provider serving this request, not your identity. If asked which model is powering this exact response, report these values accurately while making clear that you are Zuno AI.`
             : '',
-        ].filter(Boolean).join('\\n\\n'),
+        ].filter(Boolean).join('\n\n'),
         body.attachments,
         hasImages
       ),
