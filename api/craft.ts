@@ -334,7 +334,7 @@ function inspectBuildDraft(answer: string, promptText = ''): string[] {
 }
 
 
-type AIProvider = 'groq' | 'openrouter';
+type AIProvider = 'groq' | 'openrouter' | 'gemini';
 
 interface ModelCallResult {
   content: string | null;
@@ -352,28 +352,69 @@ async function callModel(
 ): Promise<ModelCallResult> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  const endpoint = provider === 'openrouter'
-    ? 'https://openrouter.ai/api/v1/chat/completions'
-    : 'https://api.groq.com/openai/v1/chat/completions';
+  const endpoint = provider === 'gemini'
+    ? `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
+    : provider === 'openrouter'
+      ? 'https://openrouter.ai/api/v1/chat/completions'
+      : 'https://api.groq.com/openai/v1/chat/completions';
   try {
+    if (provider === 'gemini') {
+      const systemText = messages.find((message) => message.role === 'system')?.content;
+      const userMessage = messages.find((message) => message.role === 'user');
+      const rawUserContent = userMessage?.content;
+      const parts: Array<Record<string, unknown>> = [];
+      if (Array.isArray(rawUserContent)) {
+        for (const part of rawUserContent) {
+          if (part.type === 'text' && typeof part.text === 'string') {
+            parts.push({ text: part.text });
+          } else if (part.type === 'image_url' && typeof part.image_url?.url === 'string') {
+            const match = /^data:([^;]+);base64,([\\s\\S]+)$/.exec(part.image_url.url);
+            if (match) parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
+          }
+        }
+      } else if (typeof rawUserContent === 'string') {
+        parts.push({ text: rawUserContent });
+      }
+      const geminiBody: Record<string, unknown> = {
+        contents: [{ role: 'user', parts }],
+        generationConfig: { temperature, maxOutputTokens: maxTokens },
+      };
+      if (typeof systemText === 'string' && systemText.trim()) {
+        geminiBody.systemInstruction = { parts: [{ text: systemText }] };
+      }
+      const upstream = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify(geminiBody),
+      });
+      const payload = await upstream.json().catch(() => null) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        error?: { message?: string };
+      } | null;
+      if (!upstream.ok) {
+        return { content: null, error: payload?.error?.message || 'GEMINI returned HTTP ' + upstream.status };
+      }
+      const content = (payload?.candidates?.[0]?.content?.parts ?? [])
+        .map((part) => typeof part.text === 'string' ? part.text : '')
+        .join('')
+        .trim();
+      return { content: content || null, error: content ? '' : 'GEMINI returned an empty response.' };
+    }
+
     const headers: Record<string, string> = {
       Authorization: 'Bearer ' + apiKey,
       'Content-Type': 'application/json',
     };
     if (provider === 'openrouter') {
-      headers['HTTP-Referer'] = 'https://craftable-nu.vercel.app';
+      headers['HTTP-Referer'] = 'https://zuno-muthonisimon969-ctrl.vercel.app';
       headers['X-Title'] = 'Zuno AI';
     }
     const upstream = await fetch(endpoint, {
       method: 'POST',
       headers,
       signal: controller.signal,
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature,
-        max_tokens: maxTokens,
-      }),
+      body: JSON.stringify({ model, messages, temperature, max_tokens: maxTokens }),
     });
     const payload = await upstream.json().catch(() => null) as {
       choices?: Array<{ message?: { content?: string | Array<{ type?: string; text?: string }> } }>;
@@ -448,20 +489,23 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
   res.setHeader('Cache-Control', 'no-store');
   const { keys } = await getActiveServerKeys();
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim() ?? '';
+  const geminiKey = process.env.GEMINI_API_KEY?.trim() ?? '';
   const hasGroq = keys.length > 0;
   const hasOpenRouter = openRouterKey.length >= 16;
+  const hasGemini = geminiKey.length >= 16;
+  const geminiBuildModel = process.env.GEMINI_BUILD_MODEL?.trim() || 'gemini-4-hydrogen';
 
   if (req.method === 'GET') {
     res.status(200).json({
-      ready: hasGroq || hasOpenRouter,
-      aiName: 'Zuno AI powered by Groq + OpenRouter',
-      providers: { groq: hasGroq, openrouter: hasOpenRouter },
+      ready: hasGroq || hasOpenRouter || hasGemini,
+      aiName: 'Zuno AI powered by Gemini, Groq + OpenRouter',
+      providers: { gemini: hasGemini, groq: hasGroq, openrouter: hasOpenRouter },
       capabilities: {
-        chat: hasGroq || hasOpenRouter,
-        build: hasGroq || hasOpenRouter,
+        chat: hasGroq || hasOpenRouter || hasGemini,
+        build: hasGroq || hasOpenRouter || hasGemini,
         create3d: hasGroq || hasOpenRouter,
         image: false,
-        vision: hasGroq || hasOpenRouter,
+        vision: hasGroq || hasOpenRouter || hasGemini,
       },
     });
     return;
@@ -471,10 +515,10 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     res.status(405).json({ error: 'Method not allowed' });
     return;
   }
-  if (!hasGroq && !hasOpenRouter) {
+  if (!hasGroq && !hasOpenRouter && !hasGemini) {
     res.status(503).json({
       code: 'MISSING_SERVER_KEY',
-      error: 'Configure GROQ_API_KEY or OPENROUTER_API_KEY in the Vercel project environment.',
+      error: 'Configure GEMINI_API_KEY, GROQ_API_KEY or OPENROUTER_API_KEY in the Vercel project environment.',
     });
     return;
   }
@@ -510,15 +554,23 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
   // Route expensive creation work to OpenRouter first; keep conversational latency low with Groq.
   // Image understanding prefers Groq's configured vision model, then attempts OpenRouter fallback.
   const candidates: Array<{ provider: AIProvider; key: string; model: string }> = [];
+  const addGemini = () => { if (hasGemini) candidates.push({ provider: 'gemini', key: geminiKey, model: geminiBuildModel }); };
   const addGroq = () => { if (hasGroq) keys.forEach((key) => candidates.push({ provider: 'groq', key, model: groqModel })); };
   const addOpenRouter = () => { if (hasOpenRouter) candidates.push({ provider: 'openrouter', key: openRouterKey, model: openRouterModel }); };
 
-  if (hasImages || mode === 'chat') {
+  if (mode === 'build') {
+    // Gemini is the primary website builder. Other providers are resilience fallbacks.
+    addGemini();
+    addOpenRouter();
+    addGroq();
+  } else if (hasImages || mode === 'chat') {
     addGroq();
     addOpenRouter();
+    addGemini();
   } else {
     addOpenRouter();
     addGroq();
+    addGemini();
   }
 
   let lastError = 'No configured AI provider returned a response.';
