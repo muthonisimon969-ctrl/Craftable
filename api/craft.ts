@@ -336,21 +336,22 @@ function inspectBuildDraft(answer: string, promptText = ''): string[] {
     if (!/class\s*=\s*[\"'][^\"']*\bzuno-hero-layout\b/i.test(html) || !/\.zuno-hero-layout\b/i.test(css)) {
       issues.push('The commerce hero is missing the required responsive .zuno-hero-layout structure.');
     }
-    if (!/class\s*=\s*[\"'][^\"']*\bzuno-hero-media\b/i.test(html) || !/\.zuno-hero-media\b/i.test(css) || !/aspect-ratio\s*:\s*2\s*\/\s*3/i.test(css)) {
-      issues.push('The commerce hero visual is missing its compact 2:3 mobile frame contract.');
+    if (!/class\s*=\s*[\"'][^\"']*\bzuno-hero-media\b/i.test(html) || !/\.zuno-hero-media\b/i.test(css) || !/aspect-ratio\s*:\s*16\s*\/\s*9/i.test(css)) {
+      issues.push('The commerce hero visual must use the same wide 16:9 image proportion across devices.');
     }
     if (!/class\s*=\s*[\"'][^\"']*\bzuno-product-grid\b/i.test(html) || !/\.zuno-product-grid\b/i.test(css) || !/grid-template-columns\s*:\s*repeat\(\s*2\s*,/i.test(css)) {
-      issues.push('The commerce product collection is missing its two-card mobile grid contract.');
+      issues.push('The commerce product collection is missing its two-card phone grid contract.');
     }
-    if (!/class\s*=\s*["'][^"']*\bzuno-product-card\b/i.test(html) || !/\.zuno-product-card\b/i.test(css)) {
-      issues.push('Commerce product cards are missing the compact .zuno-product-card component styling.');
+    if (!/class\s*=\s*[\"'][^\"']*\bzuno-product-card\b/i.test(html) || !/\.zuno-product-card\b/i.test(css)) {
+      issues.push('Commerce product cards are missing the .zuno-product-card component styling.');
     }
     if (!/\.zuno-product-card\s+img[\s\S]{0,240}aspect-ratio\s*:\s*1\s*\/\s*1/i.test(css) ||
         !/\.zuno-product-card\s+img[\s\S]{0,240}object-fit\s*:\s*contain/i.test(css)) {
       issues.push('Product card images must use consistent square 1:1 frames and contain-fit product photography.');
     }
-    if (!/width\s*:\s*min\(\s*64vw\s*,\s*270px\s*\)/i.test(css)) {
-      issues.push('The mobile hero does not implement the agreed compact width and generous side margins.');
+    if (!/@media\s*\([^)]*max-width\s*:\s*640px[\s\S]*?\.zuno-hero-media[\s\S]{0,500}width\s*:\s*100%/i.test(css) ||
+        !/@media\s*\([^)]*max-width\s*:\s*640px[\s\S]*?\.zuno-hero-media[\s\S]{0,500}aspect-ratio\s*:\s*16\s*\/\s*9/i.test(css)) {
+      issues.push('The phone hero must retain a large, full-content-width 16:9 visual instead of shrinking to a thumbnail.');
     }
     if (!/@media\s*\([^)]*max-width\s*:\s*640px/i.test(css) || !/@media\s*\([^)]*min-width\s*:\s*1024px/i.test(css)) {
       issues.push('The commerce layout is missing explicit phone and desktop responsive rules.');
