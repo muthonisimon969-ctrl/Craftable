@@ -9,6 +9,7 @@ import { ProjectsPage } from './pages/ProjectsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { WorkspacePage } from './pages/WorkspacePage';
 import { checkServerAiStatus, generateNewApp } from './services/craftAiService';
+import { selectDesignTemplate } from './data/designTemplates';
 import { generateCreativeProject } from './services/creativeAiService';
 import * as storage from './services/projectStorage';
 import {
@@ -177,7 +178,7 @@ export default function App() {
       const bundle = await generateNewApp(
         prompt,
         templateType,
-        null,
+        selectDesignTemplate(prompt, templateType),
         (stage) => setBusyStatus(stage),
         attachments
       );
