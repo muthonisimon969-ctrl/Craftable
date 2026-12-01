@@ -319,7 +319,10 @@ export async function generateNewApp(
       `- Typography Pairing: ${blueprintTemplate.typographyPairing}`,
       `- Layout Blueprint: ${blueprintTemplate.layoutBlueprint}`,
       `- Interactive Patterns: ${blueprintTemplate.interactivePatterns}`,
-      'Use this template foundation to design and code the user request above with tailored copy, colors, and interactive features.'
+      'This is a CURATED DESIGN SYSTEM, not a loose mood board. Treat its visual direction, color system, typography, layout blueprint and interaction patterns as binding design constraints. The generated page must visibly follow the specified composition and information architecture; do not replace it with your default website layout.',
+      'Preserve the blueprint’s distinctive hero geometry, navigation model, section order/rhythm, content presentation and card treatment. Do not merely copy its colors onto a generic layout. Tailor content and imagery to the user’s exact brief while retaining the chosen system’s visual identity.',
+      'Universal quality rules still apply: responsive phone/tablet/desktop behavior, readable contrast, consistent spacing, real working controls, approved image sources only, truthful content, and no invented claims. The design system must never override explicit user requirements or accessibility.',
+      'Use this template foundation to design and code the user request above with tailored copy, colors, imagery and functional interactions.'
     );
   }
 
