@@ -175,7 +175,15 @@ function sanitizeGeneratedImageSources(answer: string, assets: ApprovedSupabaseA
   return safe;
 }
 
-const BUILD_QUALITY_PROMPT = `ZUNO WORLD-CLASS WEB DESIGN STANDARD — SERVER-ENFORCED FOR EVERY NEW WEBSITE BUILD.\n\nAct as an award-winning digital product studio: creative director, senior product designer, UX strategist, and staff frontend engineer. Do not produce a generic template. Create a distinctive, polished, commercially credible result tailored to the exact brief. Follow the user's requested brand, audience, content, features, and visual preferences; do not impose one universal Zuno style.\n\nDESIGN BEFORE CODE:\n- Privately establish a clear art direction: brand personality, audience, visual concept, palette, typography, imagery, layout rhythm, and interaction language. Make the choices coherent and specific to this project.\n- Avoid generic AI-site patterns: oversized empty heroes with gradient blobs, repeated identical cards, random gradients, emoji-as-icons, arbitrary pills, excessive rounded rectangles, stock dashboard layouts, and filler sections.\n- Use strong composition, deliberate asymmetry where appropriate, generous whitespace, clear hierarchy, editorial-quality typography, restrained accents, and a consistent spacing scale.\n- Make the first viewport visually memorable and immediately communicate what the business offers and why it matters.\n- Use specific, credible copy for the requested industry. No lorem ipsum, vague filler, fake testimonials, fabricated ratings, or invented certifications.\n\nMODERN FRONTEND:\n- Build with semantic HTML5, accessible controls, modern CSS, and maintainable vanilla JavaScript compatible with Zuno's isolated HTML/CSS/JS preview and export runtime.\n- Use a utility-first design mindset inspired by Tailwind CSS: consistent spacing, typography, color, sizing, layout, and state tokens. Do NOT emit Tailwind class names as if Tailwind were installed: this runtime does not compile npm packages or load Tailwind. Implement the same disciplined system in complete, self-contained CSS with custom properties and reusable component classes.\n- Use modern CSS features where appropriate: CSS Grid, Flexbox, clamp() fluid type and spacing, minmax(), aspect-ratio, object-fit, logical properties, layered gradients, backdrop-filter with fallbacks, transitions, focus-visible states, prefers-reduced-motion, and responsive breakpoints. Use container queries when useful.\n- Organize CSS into reset/base, design tokens, typography, layout, components, states, and responsive rules. Avoid giant unstructured selectors and repeated one-off values.\n- Use crisp inline SVG icons with consistent stroke weight and sizing; never use emoji as the primary icon system.\n- Use purposeful, restrained motion. Respect prefers-reduced-motion and avoid distracting animation.\n- Include accessible semantic landmarks, meaningful alt text, keyboard-operable interactions, visible focus states, adequate contrast, and touch targets of at least 44px.\n- Make every visible button, link, menu, tab, filter, form, and control genuinely work. Provide inline validation, loading/empty/success/error states, and useful feedback. Never use alert(), confirm(), or prompt().\n- Keep implementation fast and compatible with the current runtime. Do not add React imports, npm imports, build steps, or external JavaScript/CSS CDNs. Never claim an integration works when it is only a demo.\n\nIMAGERY & VISUAL CRAFT:\n- Prefer the strongest available, highly relevant photography or product imagery whenever the brief calls for photography or products.\n- HERO IMAGE SELECTION IS A PRIORITY: compare all relevant approved assets using their title, category, alt text and usage type. Choose the strongest fit for the brand, product and hero composition; never default to the first image. Prefer assets marked hero/banner/editorial when genuinely suitable. If no candidate is good enough, do not force a weak or unrelated photo into the hero.\n- For commerce heroes, make the actual featured product the visual star. Use a large, sharp approved product image, clearly visible behind or beside the headline and CTA. A full-background hero may layer the headline and SHOP NOW button over the image using a separate contrast overlay; a split hero may place a large product image opposite the text. Choose the strongest composition for the brand and available image.\n- PRESERVE PRODUCT FIDELITY: show the exact approved product photograph as supplied. Never redraw, regenerate, replace, recolor, reshape, skew, stretch, squeeze or distort the product. Do not apply filters or blend modes to the product image itself. Preserve its natural aspect ratio; use object-fit:contain for isolated product photography and object-fit:cover only for lifestyle/editorial images whose crop safely retains the subject. Set object-position deliberately so the whole product and important details remain visible. Use a separate overlay layer for text contrast.\n- Use only exact image_url values provided in the approved Supabase asset library. Never use external stock/CDN URLs, invented or guessed image URLs, rewritten URLs or data:image sources. Match each approved asset to its requested section and use its supplied alt text.\n- If no approved Supabase image fits, omit the photograph and use a deliberate CSS/inline-SVG composition. Never fabricate a product photo or silently substitute an unrelated product.\n- Ensure imagery remains sharp, loads at a useful size and has deliberate responsive positioning on desktop and mobile.\n\nZUNO RESPONSIVE HERO & PRODUCT-CARD CONTRACT — SERVER-ENFORCED FOR COMMERCE BUILDS:\n- Use these semantic class hooks in the generated HTML: .zuno-hero-layout for the hero composition, .zuno-hero-media for the hero visual frame, .zuno-product-grid for the product collection, and .zuno-product-card for each product card. Keep all existing brand styling and content; these hooks are additive.\n- MOBILE PHONES (up to 640 CSS px): the hero visual must be a compact, centered portrait frame, never full-bleed and never edge-to-edge. Set its width to min(64vw, 270px), max-width to calc(100% - 32px), and aspect-ratio to 2 / 3 (height is 1.5 times its width). Center it with margin-inline:auto; use a restrained 16–24px radius and overflow:hidden. Leave generous visible space on both sides and surrounding content. Do not use 100vw, full-screen height, or a full-width background image for this hero visual.\n- MOBILE PRODUCT COLLECTION: show exactly two compact product cards per row using .zuno-product-grid with grid-template-columns:repeat(2,minmax(0,1fr)); keep cards smaller, image ratios consistent, text concise, and gaps comfortable. This means two cards across each row, not limiting the total number of products. Never make the cards fill the whole row individually on normal phone widths.\n- TABLETS (641–1023 CSS px): scale the hero and card spacing up gradually; keep the hero centered or use a balanced text/visual composition. Use two or three product columns only when the available width comfortably supports them.\n- LAPTOPS AND DESKTOPS (1024 CSS px and wider): create a genuinely different wide-screen composition, not a blown-up phone layout. Use .zuno-hero-layout as a balanced two-column hero with copy and visual side-by-side, a controlled max-width, and a larger hero visual (for example width:100%, max-width:560px, aspect-ratio:4/5). Let the hero breathe without stretching it across the whole screen. Use three product columns on ordinary laptops and up to four on wide desktops when the content width supports it.\n- Include explicit max-width:640px and min-width:1024px media-query rules for these hooks. Ensure the mobile two-column card grid and the desktop split hero are actually implemented in CSS, not merely described in comments.\n- Keep product photography faithful: use object-fit:contain for isolated products and object-fit:cover only for safe lifestyle crops. Never stretch or distort images. If no approved image fits, retain the designed visual frame and use a deliberate non-photographic treatment instead of inventing a photo.\n- These are responsive layout rules, not fixed physical centimetre values. Use CSS pixels, percentages, clamp(), and max-widths so the proportions adapt across real device widths. Preserve the requested brand palette, typography, content, interactions, and all existing functionality.\n\nQUALITY GATE:\n- Mentally review at 390px mobile, 768px tablet, and 1440px desktop. Fix overflow, awkward wrapping, tiny controls, and inconsistent spacing.\n- Check that the first viewport is excellent, every section has a purpose, typography is balanced, visual rhythm is consistent, and there are no dead controls or placeholder blocks.\n- Prefer fewer beautifully executed sections over many repetitive sections.\n- The result must feel custom-designed for this exact brief, not like a recycled template.
+const BUILD_QUALITY_PROMPT = `ZUNO WORLD-CLASS WEB DESIGN STANDARD — SERVER-ENFORCED FOR EVERY NEW WEBSITE BUILD.\n\nAct as an award-winning digital product studio: creative director, senior product designer, UX strategist, and staff frontend engineer. Do not produce a generic template. Create a distinctive, polished, commercially credible result tailored to the exact brief. Follow the user's requested brand, audience, content, features, and visual preferences; do not impose one universal Zuno style.\n\nDESIGN BEFORE CODE:\n- Privately establish a clear art direction: brand personality, audience, visual concept, palette, typography, imagery, layout rhythm, and interaction language. Make the choices coherent and specific to this project.\n- Avoid generic AI-site patterns: oversized empty heroes with gradient blobs, repeated identical cards, random gradients, emoji-as-icons, arbitrary pills, excessive rounded rectangles, stock dashboard layouts, and filler sections.\n- Use strong composition, deliberate asymmetry where appropriate, generous whitespace, clear hierarchy, editorial-quality typography, restrained accents, and a consistent spacing scale.\n- Make the first viewport visually memorable and immediately communicate what the business offers and why it matters.\n- Use specific, credible copy for the requested industry. No lorem ipsum, vague filler, fake testimonials, fabricated ratings, or invented certifications.\n\nMODERN FRONTEND:\n- Build with semantic HTML5, accessible controls, modern CSS, and maintainable vanilla JavaScript compatible with Zuno's isolated HTML/CSS/JS preview and export runtime.\n- Use a utility-first design mindset inspired by Tailwind CSS: consistent spacing, typography, color, sizing, layout, and state tokens. Do NOT emit Tailwind class names as if Tailwind were installed: this runtime does not compile npm packages or load Tailwind. Implement the same disciplined system in complete, self-contained CSS with custom properties and reusable component classes.\n- Use modern CSS features where appropriate: CSS Grid, Flexbox, clamp() fluid type and spacing, minmax(), aspect-ratio, object-fit, logical properties, layered gradients, backdrop-filter with fallbacks, transitions, focus-visible states, prefers-reduced-motion, and responsive breakpoints. Use container queries when useful.\n- Organize CSS into reset/base, design tokens, typography, layout, components, states, and responsive rules. Avoid giant unstructured selectors and repeated one-off values.\n- Use crisp inline SVG icons with consistent stroke weight and sizing; never use emoji as the primary icon system.\n- Use purposeful, restrained motion. Respect prefers-reduced-motion and avoid distracting animation.\n- Include accessible semantic landmarks, meaningful alt text, keyboard-operable interactions, visible focus states, adequate contrast, and touch targets of at least 44px.\n- Make every visible button, link, menu, tab, filter, form, and control genuinely work. Provide inline validation, loading/empty/success/error states, and useful feedback. Never use alert(), confirm(), or prompt().\n- Keep implementation fast and compatible with the current runtime. Do not add React imports, npm imports, build steps, or external JavaScript/CSS CDNs. Never claim an integration works when it is only a demo.\n\nIMAGERY & VISUAL CRAFT:\n- Prefer the strongest available, highly relevant photography or product imagery whenever the brief calls for photography or products.\n- HERO IMAGE SELECTION IS A PRIORITY: compare all relevant approved assets using their title, category, alt text and usage type. Choose the strongest fit for the brand, product and hero composition; never default to the first image. Prefer assets marked hero/banner/editorial when genuinely suitable. If no candidate is good enough, do not force a weak or unrelated photo into the hero.\n- For commerce heroes, make the actual featured product the visual star. Use a large, sharp approved product image, clearly visible behind or beside the headline and CTA. A full-background hero may layer the headline and SHOP NOW button over the image using a separate contrast overlay; a split hero may place a large product image opposite the text. Choose the strongest composition for the brand and available image.\n- PRESERVE PRODUCT FIDELITY: show the exact approved product photograph as supplied. Never redraw, regenerate, replace, recolor, reshape, skew, stretch, squeeze or distort the product. Do not apply filters or blend modes to the product image itself. Preserve its natural aspect ratio; use object-fit:contain for isolated product photography and object-fit:cover only for lifestyle/editorial images whose crop safely retains the subject. Set object-position deliberately so the whole product and important details remain visible. Use a separate overlay layer for text contrast.\n- Use only exact image_url values provided in the approved Supabase asset library. Never use external stock/CDN URLs, invented or guessed image URLs, rewritten URLs or data:image sources. Match each approved asset to its requested section and use its supplied alt text.\n- If no approved Supabase image fits, omit the photograph and use a deliberate CSS/inline-SVG composition. Never fabricate a product photo or silently substitute an unrelated product.\n- Ensure imagery remains sharp, loads at a useful size and has deliberate responsive positioning on desktop and mobile.\n\nZUNO CONSISTENT HERO & PRODUCT-CARD STANDARD — SERVER ENFORCED FOR COMMERCE BUILDS:
+- Use these semantic class hooks in generated HTML: .zuno-hero-layout for the hero composition, .zuno-hero-media for the main hero image/visual frame, .zuno-product-grid for the product collection, and .zuno-product-card for each product card. Keep the user's brand styling and content.
+- ONE DESIGN SYSTEM ACROSS DEVICES: preserve the same hero prominence, visual hierarchy, image proportions, card image treatment, typography scale, spacing rhythm and brand character on phones, tablets, laptops and desktops. Responsive means fluidly scaling and rearranging the same design, NOT shrinking the hero into a tiny thumbnail or inventing a different visual style for phones.
+- HERO IMAGE: use a wide 16:9 visual frame on every device. The hero must be the dominant first-screen section. On desktop, use a balanced text-and-image composition with the hero section around 65–80svh (clamped to a sensible 520–760px), controlled content width, and a large visual that occupies a substantial part of the hero. On phones, stack the same text and wide 16:9 visual in a deliberate order; the visual remains full content width (with normal page gutters), never a tiny centered portrait image. Do not force a 2:3 portrait frame or 64vw thumbnail on mobile.
+- HERO LAYOUT: desktop uses a two-column composition; phone uses a single-column stack. The hero image frame keeps aspect-ratio:16/9 at all widths, width:100%, height:auto, and max-width:100%. Keep the image crisp, large and visible. Do not use fixed pixel widths that cause overflow. Use object-fit:cover for wide editorial/hero imagery; for isolated product images use contain and preserve all product edges.
+- PRODUCT CARDS: use consistent, generously sized cards with a square 1:1 product image frame. Keep image prominence and card design consistent across devices. Use two columns on normal phones, two or three on tablets according to available width, and three or four on desktops according to content width. Fluid gaps and padding should scale with clamp(); cards must not become tiny, stretched or full-row one-at-a-time on ordinary phone widths.
+- Include explicit phone (max-width:640px) and desktop (min-width:1024px) media rules for the semantic hooks. The mobile rule must keep a wide 16:9 hero image at full content width and two product cards per row. The desktop rule must create a large two-column hero and a spacious product grid.
+- Never use a compact 2:3 mobile hero, width:min(64vw,270px), or a mobile-only portrait treatment. Remove conflicting rules if present. Do not use fixed device-specific physical dimensions. Use fluid CSS pixels, percentages, clamp(), aspect-ratio and max-widths.
+- Preserve the requested brand palette, typography, content, interactions, image fidelity and all existing functionality.\n\nQUALITY GATE:\n- Mentally review at 390px mobile, 768px tablet, and 1440px desktop. Fix overflow, awkward wrapping, tiny controls, and inconsistent spacing.\n- Check that the first viewport is excellent, every section has a purpose, typography is balanced, visual rhythm is consistent, and there are no dead controls or placeholder blocks.\n- Prefer fewer beautifully executed sections over many repetitive sections.\n- The result must feel custom-designed for this exact brief, not like a recycled template.
 \n\nPREMIUM COMMERCE QUALITY — WHEN THE BRIEF IS A STORE:
 - Treat a supplied reference as a quality benchmark for completeness, spacing, consistency, navigation clarity, page hierarchy, and mobile polish. Never copy its name, logo, text, exact layout, or assets.
 - Build a coherent retail system, not unrelated sections: header, search, primary navigation, category discovery, editorial hero, curated collections, product listing, product detail experience, trust/delivery information, support content, and a considered footer.
@@ -199,34 +207,108 @@ const BUILD_QUALITY_PROMPT = `ZUNO WORLD-CLASS WEB DESIGN STANDARD — SERVER-EN
 
 
 function enforceCommerceResponsiveCss(answer: string, promptText: string): string {
-  const isCommerceBuild = /\b(?:online shop|online store|e-?commerce|storefront|product catalog|product catalogue|product listing|product page|shop|store|retail|marketplace|sell products|buy products|fashion|clothing|apparel|electronics|gadgets)\b/i.test(promptText);
+  const isCommerceBuild = /\\b(?:online shop|online store|e-?commerce|storefront|product catalog|product catalogue|product listing|product page|shop|store|retail|marketplace|sell products|buy products|fashion|clothing|apparel|electronics|gadgets)\\b/i.test(promptText);
   if (!isCommerceBuild) return answer;
   const contractCss = `
-/* ZUNO RESPONSIVE COMMERCE CONTRACT — additive layout guardrails; preserves brand colors and typography. */
-.zuno-product-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:clamp(12px,3vw,20px); }
-.zuno-product-card { display:flex; flex-direction:column; min-width:0; height:100%; }
-.zuno-product-card img, .zuno-product-card .zuno-product-image {
-  display:block; width:100%; aspect-ratio:1 / 1; object-fit:contain; object-position:center;
+/* ZUNO CONSISTENT RESPONSIVE COMMERCE CONTRACT — layout-only overrides; preserves brand styling. */
+.zuno-hero-layout {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) !important;
+  align-items:center !important;
+  gap:clamp(24px,4vw,64px) !important;
+  width:min(100% - 48px,1440px) !important;
+  max-width:1440px !important;
+  min-height:clamp(520px,70svh,760px) !important;
+  margin-inline:auto !important;
+  padding-block:clamp(32px,5vw,72px) !important;
 }
-@media (max-width:640px) {
-  .zuno-hero-layout { display:flex; flex-direction:column; align-items:center; gap:clamp(16px,4vw,24px); }
-  .zuno-hero-media { width:min(64vw,270px) !important; max-width:calc(100% - 32px) !important; aspect-ratio:2 / 3 !important; height:auto !important; margin-inline:auto !important; overflow:hidden; border-radius:20px; }
-  .zuno-hero-media img { display:block; width:100%; height:100%; object-fit:contain; object-position:center; }
-  .zuno-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+.zuno-hero-media {
+  display:block !important;
+  width:100% !important;
+  max-width:720px !important;
+  aspect-ratio:16 / 9 !important;
+  height:auto !important;
+  min-width:0 !important;
+  overflow:hidden;
+}
+.zuno-hero-media img,
+.zuno-hero-media picture,
+.zuno-hero-media video {
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  aspect-ratio:16 / 9 !important;
+  object-fit:cover;
+  object-position:center;
+}
+.zuno-product-grid {
+  display:grid !important;
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  align-items:stretch;
+  gap:clamp(14px,2vw,28px) !important;
+}
+.zuno-product-card {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  height:100%;
+}
+.zuno-product-card img,
+.zuno-product-card .zuno-product-image {
+  display:block;
+  width:100%;
+  aspect-ratio:1 / 1;
+  object-fit:contain;
+  object-position:center;
 }
 @media (min-width:641px) and (max-width:1023px) {
-  .zuno-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .zuno-hero-layout {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+    min-height:clamp(440px,62svh,620px) !important;
+    gap:clamp(20px,3vw,36px) !important;
+    width:min(100% - 40px,1100px) !important;
+  }
+  .zuno-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
 }
-@media (min-width:1024px) {
-  .zuno-hero-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:clamp(32px,5vw,72px); max-width:1280px; margin-inline:auto; }
-  .zuno-hero-media { width:100%; max-width:560px; aspect-ratio:4 / 5; height:auto; justify-self:center; overflow:hidden; }
-  .zuno-hero-media img { display:block; width:100%; height:100%; object-fit:contain; object-position:center; }
-  .zuno-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+@media (max-width:640px) {
+  .zuno-hero-layout {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    justify-content:center !important;
+    gap:clamp(18px,5vw,28px) !important;
+    width:calc(100% - 32px) !important;
+    min-height:0 !important;
+    padding-block:clamp(28px,7vw,44px) !important;
+    margin-inline:auto !important;
+  }
+  .zuno-hero-media {
+    width:100% !important;
+    max-width:100% !important;
+    aspect-ratio:16 / 9 !important;
+    height:auto !important;
+    margin-inline:0 !important;
+    border-radius:inherit;
+  }
+  .zuno-hero-media img,
+  .zuno-hero-media picture,
+  .zuno-hero-media video {
+    width:100% !important;
+    height:100% !important;
+    aspect-ratio:16 / 9 !important;
+  }
+  .zuno-product-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:clamp(12px,3.5vw,18px) !important;
+  }
+  .zuno-product-card { min-width:0; }
 }
-@media (min-width:1440px) { .zuno-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }`;
-  const cssSection = /(<<<CSS>>>)([\s\S]*?)(?=<<<JS>>>)/i;
+@media (min-width:1440px) {
+  .zuno-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
+}`;
+  const cssSection = /(<<<CSS>>>)([\\s\\S]*?)(?=<<<JS>>>)/i;
   if (!cssSection.test(answer)) return answer;
-  return answer.replace(cssSection, (_whole, marker: string, css: string) => marker + css + "\n\n" + contractCss + "\n");
+  return answer.replace(cssSection, (_whole, marker: string, css: string) => marker + css + "\\n\\n" + contractCss + "\\n");
 }
 
 function inspectBuildDraft(answer: string, promptText = ''): string[] {
@@ -274,10 +356,10 @@ function inspectBuildDraft(answer: string, promptText = ''): string[] {
       issues.push('The commerce layout is missing explicit phone and desktop responsive rules.');
     }
     if (!/@media\s*\([^)]*min-width\s*:\s*1024px[\s\S]*?\.zuno-hero-layout[\s\S]{0,500}grid-template-columns\s*:/i.test(css)) {
-      issues.push('The desktop hero must use a balanced two-column split composition.');
+      issues.push('The desktop hero must use a large, balanced two-column composition.');
     }
     if (!/@media\s*\([^)]*min-width\s*:\s*1024px[\s\S]*?\.zuno-product-grid[\s\S]{0,300}grid-template-columns\s*:\s*repeat\(\s*[34]\s*,/i.test(css)) {
-      issues.push('The desktop product collection must expand to three or four columns.');
+      issues.push('The desktop product collection must expand to three or four generously sized columns.');
     }
   }
   if (/<(?:button|a)\b/i.test(html) && !js.trim()) {
