@@ -367,9 +367,12 @@ async function callModel(
         for (const part of rawUserContent) {
           if (part.type === 'text' && typeof part.text === 'string') {
             parts.push({ text: part.text });
-          } else if (part.type === 'image_url' && typeof part.image_url?.url === 'string') {
-            const match = /^data:([^;]+);base64,([\\s\\S]+)$/.exec(part.image_url.url);
-            if (match) parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
+          } else if (part.type === 'image_url') {
+            const imageUrl = (part.image_url as { url?: unknown } | undefined)?.url;
+            if (typeof imageUrl === 'string') {
+              const match = /^data:([^;]+);base64,([\\s\\S]+)$/.exec(imageUrl);
+              if (match) parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
+            }
           }
         }
       } else if (typeof rawUserContent === 'string') {
