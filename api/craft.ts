@@ -207,108 +207,24 @@ const BUILD_QUALITY_PROMPT = `ZUNO WORLD-CLASS WEB DESIGN STANDARD — SERVER-EN
 
 
 function enforceCommerceResponsiveCss(answer: string, promptText: string): string {
-  const isCommerceBuild = /\\b(?:online shop|online store|e-?commerce|storefront|product catalog|product catalogue|product listing|product page|shop|store|retail|marketplace|sell products|buy products|fashion|clothing|apparel|electronics|gadgets)\\b/i.test(promptText);
+  const isCommerceBuild = /\b(?:online shop|online store|e-?commerce|storefront|product catalog|product catalogue|product listing|product page|shop|store|retail|marketplace|sell products|buy products|fashion|clothing|apparel|electronics|gadgets)\b/i.test(promptText);
   if (!isCommerceBuild) return answer;
-  const contractCss = `
-/* ZUNO CONSISTENT RESPONSIVE COMMERCE CONTRACT — layout-only overrides; preserves brand styling. */
-.zuno-hero-layout {
-  display:grid !important;
-  grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) !important;
-  align-items:center !important;
-  gap:clamp(24px,4vw,64px) !important;
-  width:min(100% - 48px,1440px) !important;
-  max-width:1440px !important;
-  min-height:clamp(520px,70svh,760px) !important;
-  margin-inline:auto !important;
-  padding-block:clamp(32px,5vw,72px) !important;
-}
-.zuno-hero-media {
-  display:block !important;
-  width:100% !important;
-  max-width:720px !important;
-  aspect-ratio:16 / 9 !important;
-  height:auto !important;
-  min-width:0 !important;
-  overflow:hidden;
-}
-.zuno-hero-media img,
-.zuno-hero-media picture,
-.zuno-hero-media video {
-  display:block !important;
-  width:100% !important;
-  height:100% !important;
-  aspect-ratio:16 / 9 !important;
-  object-fit:cover;
-  object-position:center;
-}
-.zuno-product-grid {
-  display:grid !important;
-  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
-  align-items:stretch;
-  gap:clamp(14px,2vw,28px) !important;
-}
-.zuno-product-card {
-  display:flex;
-  flex-direction:column;
-  min-width:0;
-  height:100%;
-}
-.zuno-product-card img,
-.zuno-product-card .zuno-product-image {
-  display:block;
-  width:100%;
-  aspect-ratio:1 / 1;
-  object-fit:contain;
-  object-position:center;
-}
-@media (min-width:641px) and (max-width:1023px) {
-  .zuno-hero-layout {
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
-    min-height:clamp(440px,62svh,620px) !important;
-    gap:clamp(20px,3vw,36px) !important;
-    width:min(100% - 40px,1100px) !important;
-  }
-  .zuno-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
-}
-@media (max-width:640px) {
-  .zuno-hero-layout {
-    display:flex !important;
-    flex-direction:column !important;
-    align-items:stretch !important;
-    justify-content:center !important;
-    gap:clamp(18px,5vw,28px) !important;
-    width:calc(100% - 32px) !important;
-    min-height:0 !important;
-    padding-block:clamp(28px,7vw,44px) !important;
-    margin-inline:auto !important;
-  }
-  .zuno-hero-media {
-    width:100% !important;
-    max-width:100% !important;
-    aspect-ratio:16 / 9 !important;
-    height:auto !important;
-    margin-inline:0 !important;
-    border-radius:inherit;
-  }
-  .zuno-hero-media img,
-  .zuno-hero-media picture,
-  .zuno-hero-media video {
-    width:100% !important;
-    height:100% !important;
-    aspect-ratio:16 / 9 !important;
-  }
-  .zuno-product-grid {
-    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
-    gap:clamp(12px,3.5vw,18px) !important;
-  }
-  .zuno-product-card { min-width:0; }
-}
-@media (min-width:1440px) {
-  .zuno-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
-}`;
-  const cssSection = /(<<<CSS>>>)([\\s\\S]*?)(?=<<<JS>>>)/i;
+  const contractCss = [
+    "/* ZUNO CONSISTENT RESPONSIVE COMMERCE CONTRACT — layout-only overrides; preserves brand styling. */",
+    ".zuno-hero-layout { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) !important; align-items:center !important; gap:clamp(24px,4vw,64px) !important; width:min(100% - 48px,1440px) !important; max-width:1440px !important; min-height:clamp(520px,70svh,760px) !important; margin-inline:auto !important; padding-block:clamp(32px,5vw,72px) !important; }",
+    ".zuno-hero-media { display:block !important; width:100% !important; max-width:720px !important; aspect-ratio:16 / 9 !important; height:auto !important; min-width:0 !important; overflow:hidden; }",
+    ".zuno-hero-media img, .zuno-hero-media picture, .zuno-hero-media video { display:block !important; width:100% !important; height:100% !important; aspect-ratio:16 / 9 !important; object-fit:cover; object-position:center; }",
+    ".zuno-product-grid { display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)) !important; align-items:stretch; gap:clamp(14px,2vw,28px) !important; }",
+    ".zuno-product-card { display:flex; flex-direction:column; min-width:0; height:100%; }",
+    ".zuno-product-card img, .zuno-product-card .zuno-product-image { display:block; width:100%; aspect-ratio:1 / 1; object-fit:contain; object-position:center; }",
+    "@media (min-width:1024px) { .zuno-hero-layout { grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) !important; } .zuno-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)) !important; } }",
+    "@media (min-width:641px) and (max-width:1023px) { .zuno-hero-layout { grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; min-height:clamp(440px,62svh,620px) !important; gap:clamp(20px,3vw,36px) !important; width:min(100% - 40px,1100px) !important; } .zuno-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; } }",
+    "@media (max-width:640px) { .zuno-hero-layout { display:flex !important; flex-direction:column !important; align-items:stretch !important; justify-content:center !important; gap:clamp(18px,5vw,28px) !important; width:calc(100% - 32px) !important; min-height:0 !important; padding-block:clamp(28px,7vw,44px) !important; margin-inline:auto !important; } .zuno-hero-media { width:100% !important; max-width:100% !important; aspect-ratio:16 / 9 !important; height:auto !important; margin-inline:0 !important; border-radius:inherit; } .zuno-hero-media img, .zuno-hero-media picture, .zuno-hero-media video { width:100% !important; height:100% !important; aspect-ratio:16 / 9 !important; } .zuno-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:clamp(12px,3.5vw,18px) !important; } .zuno-product-card { min-width:0; } }",
+    "@media (min-width:1440px) { .zuno-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)) !important; } }"
+  ].join('\n');
+  const cssSection = /(<<<CSS>>>)([\s\S]*?)(?=<<<JS>>>)/i;
   if (!cssSection.test(answer)) return answer;
-  return answer.replace(cssSection, (_whole, marker: string, css: string) => marker + css + "\\n\\n" + contractCss + "\\n");
+  return answer.replace(cssSection, (_whole, marker: string, css: string) => marker + css + "\n\n" + contractCss + "\n");
 }
 
 function inspectBuildDraft(answer: string, promptText = ''): string[] {
