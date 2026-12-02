@@ -188,8 +188,9 @@ const BUILD_QUALITY_PROMPT = `ZUNO WORLD-CLASS WEB DESIGN STANDARD — SERVER-EN
 - Treat a supplied reference as a quality benchmark for completeness, spacing, consistency, navigation clarity, page hierarchy, and mobile polish. Never copy its name, logo, text, exact layout, or assets.
 - Build a coherent retail system, not unrelated sections: header, search, primary navigation, category discovery, editorial hero, curated collections, product listing, product detail experience, trust/delivery information, support content, and a considered footer.
 - Product cards must share a deliberate image ratio, consistent image treatment, aligned titles and prices, restrained badges, and clear actions. Never invent ratings, reviews, stock claims, warranties, delivery promises, or discounts.
+- PRODUCT UNIQUENESS IS MANDATORY: render each product only once in the product collection. Do not create a second mini-grid, duplicate featured-product strip, or repeated product row before or after the main collection. If the hero features a product also in the collection, omit it from the collection or use a different hero visual. Use one clearly defined .zuno-product-grid for the main collection unless multiple collections are explicitly requested.
 - Product imagery must be prominent and correctly cropped. Prefer approved assets that actually match the product. Never fabricate product photography or fill gaps with unrelated images.
-- Use an intentional page grid, controlled content width, consistent alignment, strong type hierarchy, and varied section compositions. Avoid a centered hero followed by repeated identical card grids.
+- Use an intentional page grid, controlled content width, consistent alignment, strong type hierarchy, and varied section compositions. Avoid a centered hero followed by repeated identical card grids. Keep the hero visual large enough to read immediately as the featured product; do not use a tiny thumbnail inside a large empty frame.
 - Header, search, category navigation, product selection, cart/order actions, support links, and mobile navigation must behave consistently. If backend checkout is unavailable, label the order flow honestly and make demo interactions functional.
 - For multi-page requests in this single-document preview runtime, create distinct, navigable page views with working navigation; do not falsely imply separate server routes exist.
 - Never inject generic product sections or cards after generation. The generated design owns its composition; approved assets may be used only where they fit naturally.
@@ -263,7 +264,8 @@ function enforceCommerceResponsiveCss(answer: string, promptText: string): strin
     ".zuno-product-card { display:flex; flex-direction:column; min-width:0; height:100%; }",
     ".zuno-product-card img, .zuno-product-card .zuno-product-image { display:block; width:100%; aspect-ratio:1 / 1; object-fit:contain; object-position:center; }",
     "@media (min-width:1024px) { .zuno-hero-layout { grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) !important; } .zuno-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)) !important; } }",
-    "@media (min-width:641px) and (max-width:1023px) { .zuno-hero-layout { grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; min-height:clamp(440px,62svh,620px) !important; gap:clamp(20px,3vw,36px) !important; width:min(100% - 40px,1100px) !important; } .zuno-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; } }",
+    "@media (min-width:641px) and (max-width:899px) { .zuno-hero-layout { grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; min-height:clamp(380px,54svh,520px) !important; gap:clamp(18px,3vw,28px) !important; width:calc(100% - 40px) !important; } .zuno-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; } }",
+    "@media (min-width:900px) and (max-width:1023px) { .zuno-hero-layout { grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) !important; min-height:clamp(440px,60svh,620px) !important; width:calc(100% - 48px) !important; } .zuno-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; } }",
     "@media (max-width:640px) { .zuno-hero-layout { display:flex !important; flex-direction:column !important; align-items:stretch !important; justify-content:center !important; gap:clamp(18px,5vw,28px) !important; width:calc(100% - 32px) !important; min-height:0 !important; padding-block:clamp(28px,7vw,44px) !important; margin-inline:auto !important; } .zuno-hero-media { width:100% !important; max-width:100% !important; aspect-ratio:16 / 9 !important; height:auto !important; margin-inline:0 !important; border-radius:inherit; } .zuno-hero-media img, .zuno-hero-media picture, .zuno-hero-media video { width:100% !important; height:100% !important; aspect-ratio:16 / 9 !important; } .zuno-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:clamp(12px,3.5vw,18px) !important; } .zuno-product-card { min-width:0; } }",
     "@media (min-width:1440px) { .zuno-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)) !important; } }"
   ].join('\n');
@@ -577,6 +579,8 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
   }
 
   let lastError = 'No configured AI provider returned a response.';
+  let lastQualityIssues: string[] | null = null;
+  let lastQualityProvider: AIProvider | null = null;
   for (const candidate of candidates) {
     const result = await callModel(
       candidate.provider,
@@ -595,7 +599,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
       ),
       mode === 'chat' ? 0.65 : 0.25,
       16000,
-      mode === 'build' ? 55000 : 55000
+      mode === 'build' ? 35000 : 35000
     );
     if (!result.content) {
       lastError = result.error || candidate.provider.toUpperCase() + ' returned no content.';
@@ -626,13 +630,11 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
         }
       }
       if (issues.length > 0) {
-        res.status(422).json({
-          code: 'BUILD_QUALITY_GATE_FAILED',
-          error: 'Zuno could not verify the required responsive website structure. Please retry the build.',
-          qualityReview: 'failed',
-          issues,
-        });
-        return;
+        // A quality rejection is not a transport failure. Try the next configured provider.
+        lastQualityIssues = issues;
+        lastQualityProvider = candidate.provider;
+        lastError = candidate.provider.toUpperCase() + ' returned a draft that failed Zuno quality checks.';
+        continue;
       }
     }
 
@@ -651,5 +653,16 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     return;
   }
 
+  if (lastQualityIssues) {
+    res.status(422).json({
+      code: 'BUILD_QUALITY_GATE_FAILED',
+      error: 'Zuno could not verify the responsive website structure after trying the configured build providers.',
+      qualityReview: 'failed',
+      provider: lastQualityProvider,
+      issues: lastQualityIssues,
+      lastProviderError: lastError,
+    });
+    return;
+  }
   res.status(502).json({ error: lastError });
 }
