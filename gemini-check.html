@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zuno Gemini connection test</title>
+<style>body{font:16px system-ui;background:#10111b;color:#f4f1ff;max-width:680px;margin:48px auto;padding:24px}button{padding:14px 20px;border:0;border-radius:10px;background:#8464f5;color:white;font-weight:700}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1b1d2b;padding:16px;border-radius:12px}small{color:#aaa}</style></head>
+<body><h1>Zuno · Gemini direct test</h1><p>This temporary preview-only check sends one tiny prompt directly to the configured Gemini model. It does not use Groq or OpenRouter.</p><button id="test">Test Gemini now</button><p id="status">Not tested yet.</p><pre id="result"></pre><small>Temporary diagnostic page. No API key is displayed.</small>
+<script>
+document.getElementById('test').addEventListener('click',async()=>{
+ const status=document.getElementById('status'),out=document.getElementById('result'),button=document.getElementById('test');
+ button.disabled=true;status.textContent='Sending a direct Gemini request…';out.textContent='';
+ try{
+  const r=await fetch('/api/craft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'gemini_test',promptText:'Reply with exactly GEMINI_OK'})});
+  const data=await r.json();status.textContent=r.ok&&data.ok?'Gemini responded successfully.':'Gemini direct test failed (HTTP '+r.status+').';
+  out.textContent=JSON.stringify(data,null,2);
+ }catch(e){status.textContent='Request failed before a response.';out.textContent=String(e);}
+ finally{button.disabled=false;}
+});
+</script></body></html>
