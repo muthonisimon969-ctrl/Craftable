@@ -577,6 +577,8 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
   }
 
   let lastError = 'No configured AI provider returned a response.';
+  let lastQualityIssues: string[] | null = null;
+  let lastQualityProvider: AIProvider | null = null;
   for (const candidate of candidates) {
     const result = await callModel(
       candidate.provider,
@@ -626,13 +628,12 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
         }
       }
       if (issues.length > 0) {
-        res.status(422).json({
-          code: 'BUILD_QUALITY_GATE_FAILED',
-          error: 'Zuno could not verify the required responsive website structure. Please retry the build.',
-          qualityReview: 'failed',
-          issues,
-        });
-        return;
+        // A draft failing quality review is not a provider transport failure.
+        // Keep trying the remaining providers before returning a final build error.
+        lastQualityIssues = issues;
+        lastQualityProvider = candidate.provider;
+        lastError = `${candidate.provider} returned a draft that failed Zuno's responsive quality checks.`;
+        continue;
       }
     }
 
@@ -647,6 +648,18 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
       provider: candidate.provider,
       fallbackUsed: candidates.indexOf(candidate) > 0,
       qualityReview: mode === 'build' ? 'passed' : undefined,
+    });
+    return;
+  }
+
+  if (lastQualityIssues) {
+    res.status(422).json({
+      code: 'BUILD_QUALITY_GATE_FAILED',
+      error: 'Zuno could not verify the required responsive website structure after trying the configured build providers.',
+      qualityReview: 'failed',
+      provider: lastQualityProvider,
+      issues: lastQualityIssues,
+      lastProviderError: lastError,
     });
     return;
   }
