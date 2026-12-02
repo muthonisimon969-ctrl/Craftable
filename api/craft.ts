@@ -473,7 +473,7 @@ async function requestBuildRepair(
     buildMessages(repairPrompt, systemPrompt + '\\n\\nYou are performing a focused repair pass. Fix the listed defects, preserve everything that already works, and return the complete required output.'),
     0.15,
     14000,
-    22000
+    15000
   );
   const repaired = result.content;
   return repaired && /<<<HTML>>>/i.test(repaired) && /<<<CSS>>>/i.test(repaired) ? repaired : null;
@@ -612,7 +612,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
       // must not bypass the responsive layout and structure quality gate.
       rawAnswer = enforceCommerceResponsiveCss(rawAnswer, promptText);
       let issues = inspectBuildDraft(rawAnswer, promptText);
-      for (let repairPass = 0; issues.length > 0 && repairPass < 2; repairPass += 1) {
+      for (let repairPass = 0; issues.length > 0 && repairPass < 1; repairPass += 1) {
         const repaired = await requestBuildRepair(candidate.provider, candidate.key, candidate.model, promptText, rawAnswer, issues, systemPrompt);
         if (!repaired) break;
         const candidateAnswer = enforceCommerceResponsiveCss(repaired, promptText);
