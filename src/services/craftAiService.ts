@@ -10,6 +10,7 @@ import { getTemplateDisplayName } from '../types/project';
 import { serializeAttachmentsForApi } from '../utils/attachmentReader';
 import { extractBodyIfFullDocument } from '../utils/webBundleAssembler';
 import { auditGeneratedBundle } from './webQualityValidator';
+import { buildSiteIntentPrompt } from './siteIntelligence';
 
 const SYSTEM_PROMPT = `You are Zuno AI, a principal product designer and senior front-end engineer inside Zuno AI (an AI platform where users create custom websites, web apps, and 3D games).
 
@@ -310,6 +311,8 @@ export async function generateNewApp(
     `Category hint: ${getTemplateDisplayName(templateType)} (follow the user's prompt 100%).`,
   ];
 
+  lines.push('', buildSiteIntentPrompt(prompt, templateType));
+
   if (blueprintTemplate) {
     lines.push(
       '',
@@ -350,6 +353,8 @@ export async function iterateExistingApp(
     `EXISTING PROJECT: "${project.title}" (v${project.version})`,
     `Original prompt: ${project.initialPrompt}`,
   ];
+
+  lines.push('', buildSiteIntentPrompt(`${project.initialPrompt}\n${userPrompt}`, project.templateType));
 
   if (historyTail.length > 0) {
     lines.push('', 'Recent conversation:');
