@@ -1,6 +1,6 @@
 import { getActiveServerKeys, parseRequestJsonBody, type HttpReq, type HttpRes } from './_keyVault.js';
 export interface CraftAttachmentPayload { name: string; mimeType: string; dataBase64?: string; textContent?: string; }
-interface CraftRequestBody { mode?: 'build' | 'chat' | 'create_3d' | 'image'; promptText?: string; systemPrompt?: string; attachments?: CraftAttachmentPayload[]; }
+interface CraftRequestBody { mode?: 'build' | 'chat' | 'create_3d' | 'image' | 'gemini_test'; promptText?: string; systemPrompt?: string; attachments?: CraftAttachmentPayload[]; }
 const TEXT_MODEL = 'openai/gpt-oss-120b';
 const VISION_MODEL = 'qwen/qwen3.8-27b';
 interface ApprovedSupabaseAsset {
@@ -533,6 +533,34 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
   const mode = body.mode ?? 'build';
   const promptText = body.promptText?.trim() ?? '';
   if (!promptText) { res.status(400).json({ error: 'Missing promptText.' }); return; }
+  if (mode === 'gemini_test') {
+    // Temporary, preview-only diagnostic. Never expose this provider test in production.
+    if (process.env.VERCEL_ENV === 'production') {
+      res.status(404).json({ error: 'Not found.' });
+      return;
+    }
+    if (!hasGemini) {
+      res.status(503).json({ ok: false, provider: 'gemini', error: 'GEMINI_API_KEY is not configured for this deployment.' });
+      return;
+    }
+    const diagnostic = await callModel(
+      'gemini',
+      geminiKey,
+      geminiBuildModel,
+      buildMessages(promptText || 'Reply with exactly: GEMINI_OK', ''),
+      0.2,
+      64,
+      25000
+    );
+    res.status(diagnostic.content ? 200 : 502).json({
+      ok: Boolean(diagnostic.content),
+      provider: 'gemini',
+      model: geminiBuildModel,
+      response: diagnostic.content,
+      error: diagnostic.error || undefined,
+    });
+    return;
+  }
   if (mode === 'image') {
     res.status(501).json({ code: 'IMAGE_PROVIDER_REQUIRED', error: 'Image generation requires a dedicated image-generation provider.' });
     return;
