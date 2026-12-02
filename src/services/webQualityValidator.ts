@@ -215,19 +215,19 @@ export function auditGeneratedBundle(
   });
 
   // 6. Business truth: flag high-risk commercial claims not explicitly present in the brief.
-  const visibleCopy = htmlCode.replace(/<script\\b[\\s\\S]*?<\\/script>/gi, ' ')
-    .replace(/<style\\b[\\s\\S]*?<\\/style>/gi, ' ')
+  const visibleCopy = htmlCode.replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .toLowerCase();
   const briefCopy = prompt.toLowerCase();
   const claimPatterns = [
-    /\\b(?:[1-9]\\d?)[ -]year warranty\\b/g,
-    /\\b(?:free|same[- ]day|next[- ]day|24[- ]hour|nationwide) delivery\\b/g,
-    /\\b(?:[1-5]\\.\\d)\\s*(?:star|stars|\\/5)\\b/g,
-    /\\b(?:save|off)\\s*\\d{1,2}%\\b/g,
-    /\\b\\d[\\d,]*\\+?\\s+(?:verified )?(?:customers|orders|reviews|branches)\\b/g,
-    /\\b(?:in stock|limited stock|only \\d+ left)\\b/g,
+    /\b(?:[1-9]\d?)[ -]year warranty\b/g,
+    /\b(?:free|same[- ]day|next[- ]day|24[- ]hour|nationwide) delivery\b/g,
+    /\b(?:[1-5]\.\d)\s*(?:star|stars|\/5)\b/g,
+    /\b(?:save|off)\s*\d{1,2}%\b/g,
+    /\b\d[\d,]*\+?\s+(?:verified )?(?:customers|orders|reviews|branches)\b/g,
+    /\b(?:in stock|limited stock|only \d+ left)\b/g,
   ];
   const unsupportedClaims = new Set<string>();
   claimPatterns.forEach((pattern) => {
