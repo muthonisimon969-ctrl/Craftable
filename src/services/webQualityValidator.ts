@@ -214,6 +214,38 @@ export function auditGeneratedBundle(
       : 'Balanced JavaScript syntax with active event listeners and clean UI feedback.',
   });
 
+  // 6. Business truth: flag high-risk commercial claims not explicitly present in the brief.
+  const visibleCopy = htmlCode.replace(/<script\\b[\\s\\S]*?<\\/script>/gi, ' ')
+    .replace(/<style\\b[\\s\\S]*?<\\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\\s+/g, ' ')
+    .toLowerCase();
+  const briefCopy = prompt.toLowerCase();
+  const claimPatterns = [
+    /\\b(?:[1-9]\\d?)[ -]year warranty\\b/g,
+    /\\b(?:free|same[- ]day|next[- ]day|24[- ]hour|nationwide) delivery\\b/g,
+    /\\b(?:[1-5]\\.\\d)\\s*(?:star|stars|\\/5)\\b/g,
+    /\\b(?:save|off)\\s*\\d{1,2}%\\b/g,
+    /\\b\\d[\\d,]*\\+?\\s+(?:verified )?(?:customers|orders|reviews|branches)\\b/g,
+    /\\b(?:in stock|limited stock|only \\d+ left)\\b/g,
+  ];
+  const unsupportedClaims = new Set<string>();
+  claimPatterns.forEach((pattern) => {
+    for (const match of visibleCopy.matchAll(pattern)) {
+      const claim = match[0].trim();
+      if (claim && !briefCopy.includes(claim)) unsupportedClaims.add(claim);
+    }
+  });
+  const truthOk = unsupportedClaims.size === 0;
+  checks.push({
+    id: 'business_truth',
+    label: 'Business facts & claim provenance',
+    passed: truthOk,
+    detail: truthOk
+      ? 'No obvious unsupported warranty, delivery, rating, discount, stock, or scale claims detected.'
+      : 'Review potentially unsupported claims: ' + [...unsupportedClaims].slice(0, 6).join(', ') + '. Replace with verified merchant facts or clearly marked placeholders.',
+  });
+
   // 6. Industry, manual-payment preference & Kenyan context alignment
   const lowerPrompt = prompt.toLowerCase();
   const expectsKenyan =
