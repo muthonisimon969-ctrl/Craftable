@@ -27,7 +27,7 @@ const CAPABILITY_OPTIONS: Array<{
   label: string;
   icon: typeof Hammer;
 }> = [
-  { id: 'build', label: 'Build App', icon: Hammer },
+  { id: 'build', label: 'Build Website', icon: Hammer },
   { id: 'chat', label: 'Chat', icon: MessageSquare },
 ];
 
