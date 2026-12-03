@@ -29,7 +29,6 @@ const SPARK_IDEAS: Array<{ label: string; prompt: string; cap: StudioCapability 
     cap: 'build',
   },
   {
-  {
     label: 'Brainstorm a SaaS idea',
     prompt: 'Help me architect an AI-assisted invoice & inventory web app for small retail teams.',
     cap: 'chat',
