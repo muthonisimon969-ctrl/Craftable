@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
-  Box,
   Hammer,
   Paperclip,
   Send,
@@ -27,7 +26,6 @@ interface ChatStudioPageProps {
   onClearChat: () => void;
   onDismissError: () => void;
   onHandOffToBuild: (prompt: string) => void;
-  onHandOffTo3d: (prompt: string) => void;
 }
 
 export function ChatStudioPage({
@@ -44,7 +42,6 @@ export function ChatStudioPage({
   onClearChat,
   onDismissError,
   onHandOffToBuild,
-  onHandOffTo3d,
 }: ChatStudioPageProps) {
   const [input, setInput] = useState('');
   const [attachments, setAttachments] = useState<PromptAttachment[]>([]);
@@ -124,7 +121,7 @@ export function ChatStudioPage({
               <Sparkles size={32} style={{ color: 'var(--coral)' }} />
               <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Think through any idea with Zuno AI</h2>
               <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)', maxWidth: 460 }}>
-                Ask questions, upload screenshots or code files to analyze, plan architecture, or turn any idea straight into a live website or 3D scene.
+                Ask questions, analyze screenshots or code, plan a website, and turn your ideas into a working website.
               </p>
             </div>
           )}
@@ -169,16 +166,6 @@ export function ChatStudioPage({
                     >
                       <Hammer size={15} />
                       <span>Build App from Idea</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-tonal"
-                      disabled={isBuilding || isReplying}
-                      onClick={() => onHandOffTo3d(msg.suggestedBuildPrompt!)}
-                      style={{ minHeight: 40, padding: '6px 12px', fontSize: '0.84rem' }}
-                    >
-                      <Box size={15} />
-                      <span>Create 3D Experience</span>
                     </button>
                   </div>
                 )}

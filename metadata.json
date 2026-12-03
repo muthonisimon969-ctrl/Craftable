@@ -1,6 +1,8 @@
 {
   "name": "Zuno AI",
-  "description": "Zuno AI — Chat. Think. Create. Build. An all-in-one AI workspace for natural reasoning, multimodal analysis, website and app creation, interactive Three.js 3D experiences, and AI image generation.",
+  "description": "Zuno AI — an AI website and web-app creator with integrated chat, responsive design, and live preview.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

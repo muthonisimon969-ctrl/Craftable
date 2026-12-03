@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  Box,
   Edit3,
-  Hammer,
   MoreVertical,
   Search,
   Sparkles,
@@ -12,7 +10,7 @@ import {
 } from 'lucide-react';
 import { AppNavigation, type NavSection } from '../components/AppNavigation';
 import type { AppProject } from '../types/project';
-import { getCreativeCategoryDisplayName, getTemplateDisplayName } from '../types/project';
+import { getTemplateDisplayName } from '../types/project';
 
 interface ProjectsPageProps {
   projects: AppProject[];
@@ -39,15 +37,13 @@ export function ProjectsPage({
   requestRename,
   requestDelete,
 }: ProjectsPageProps) {
-  const [filterMode, setFilterMode] = useState<'all' | 'build' | '3d' | 'starred'>('all');
+  const [filterMode, setFilterMode] = useState<'all' | 'starred'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return projects.filter((p) => {
-      if (filterMode === 'build' && p.mode === 'creative') return false;
-      if (filterMode === '3d' && p.mode !== 'creative') return false;
       if (filterMode === 'starred' && !p.isStarred) return false;
       if (!q) return true;
       return (
@@ -81,12 +77,12 @@ export function ProjectsPage({
           <div>
             <h1 style={{ margin: 0, fontSize: '1.5rem' }}>Your Projects</h1>
             <p style={{ margin: '4px 0 0', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-              Continue building any website, web application, or 3D experience
+              Your saved websites and web applications
             </p>
           </div>
           <button type="button" className="btn-primary" onClick={() => onNavigate('home')}>
             <Sparkles size={16} />
-            <span>New Creation</span>
+            <span>New Website</span>
           </button>
         </div>
 
@@ -97,22 +93,6 @@ export function ProjectsPage({
             onClick={() => setFilterMode('all')}
           >
             All ({projects.length})
-          </button>
-          <button
-            type="button"
-            className={`chip ${filterMode === 'build' ? 'selected' : ''}`}
-            onClick={() => setFilterMode('build')}
-          >
-            <Hammer size={14} />
-            <span>Web Builds</span>
-          </button>
-          <button
-            type="button"
-            className={`chip ${filterMode === '3d' ? 'selected' : ''}`}
-            onClick={() => setFilterMode('3d')}
-          >
-            <Box size={14} />
-            <span>3D Experiences</span>
           </button>
           <button
             type="button"
@@ -161,8 +141,8 @@ export function ProjectsPage({
             </h2>
             <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)', maxWidth: 420 }}>
               {projects.length > 0
-                ? 'Try clearing your search or category filter.'
-                : 'Describe an original idea on Home or Create to build your first project.'}
+                ? 'Try clearing your search.'
+                : 'Describe the website you need on Home to build your first project.'}
             </p>
             <button type="button" className="btn-primary" onClick={() => onNavigate('home')}>
               Start Creating
@@ -171,7 +151,6 @@ export function ProjectsPage({
         ) : (
           <div className="projects-grid">
             {filtered.map((project) => {
-              const is3d = project.mode === 'creative';
               const dateStr = new Date(project.updatedAtMillis).toLocaleString(undefined, {
                 month: 'short',
                 day: 'numeric',
@@ -188,11 +167,7 @@ export function ProjectsPage({
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span className={`badge ${is3d ? 'badge-coral' : ''}`}>
-                        {is3d
-                          ? getCreativeCategoryDisplayName(project.creativeCategory)
-                          : getTemplateDisplayName(project.templateType)}
-                      </span>
+                      <span className="badge">{getTemplateDisplayName(project.templateType)}</span>
                       <span className="badge badge-neutral font-mono">v{project.version}</span>
                     </div>
 
@@ -250,11 +225,11 @@ export function ProjectsPage({
                     </div>
                   </div>
 
-                  <div className={`project-preview-art ${is3d ? 'is-3d' : 'is-web'}`} aria-hidden="true">
+                  <div className="project-preview-art is-web" aria-hidden="true">
                     <div className="project-preview-browser">
                       <div className="project-preview-chrome"><i /><i /><i /><span>{project.title}</span></div>
                       <div className="project-preview-content">
-                        <div className="project-preview-copy"><b>{is3d ? '3D EXPERIENCE' : 'YOUR NEXT BIG IDEA'}</b><span /><span /><em /></div>
+                        <div className="project-preview-copy"><b>YOUR NEXT WEBSITE</b><span /><span /><em /></div>
                         <div className="project-preview-visual"><div /><div /><div /></div>
                       </div>
                     </div>

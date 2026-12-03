@@ -1166,10 +1166,6 @@ html.light .zuno-nav-bar {
 .project-preview-visual div:nth-child(1) { width: 54px; height: 54px; right: 12%; top: 10%; }
 .project-preview-visual div:nth-child(2) { width: 34px; height: 34px; left: 12%; bottom: 8%; background: var(--indigo); }
 .project-preview-visual div:nth-child(3) { width: 24px; height: 24px; right: 8%; bottom: 4%; background: var(--amber); }
-.project-preview-art.is-3d { background: radial-gradient(ellipse at 65% 35%, rgba(255,94,91,.18), transparent 55%), linear-gradient(135deg, var(--surface-high), var(--surface-container)); }
-.project-preview-art.is-3d .project-preview-visual { background: radial-gradient(circle at 50% 42%, var(--indigo-container), var(--bg) 72%); }
-.project-preview-art.is-3d .project-preview-visual div:nth-child(1) { width: 70px; height: 70px; right: 18%; top: 12%; border: 5px solid var(--coral); background: transparent; box-shadow: 0 0 20px rgba(255,94,91,.2); }
-.project-preview-art.is-3d .project-preview-visual div:nth-child(2) { width: 46px; height: 46px; left: 12%; bottom: 8%; background: var(--indigo); }
 .projects-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; }
 .project-card:hover .project-preview-browser { transform: translateY(1px); transition: transform 180ms ease; }
 .zuno-mobile-dock { grid-template-columns: repeat(6, minmax(0, 1fr)); }
