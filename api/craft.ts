@@ -1,6 +1,6 @@
 import { getActiveServerKeys, parseRequestJsonBody, type HttpReq, type HttpRes } from './_keyVault.js';
 export interface CraftAttachmentPayload { name: string; mimeType: string; dataBase64?: string; textContent?: string; }
-interface CraftRequestBody { mode?: 'build' | 'chat' | 'create_3d' | 'image'; promptText?: string; systemPrompt?: string; attachments?: CraftAttachmentPayload[]; }
+interface CraftRequestBody { mode?: 'build' | 'chat'; promptText?: string; systemPrompt?: string; attachments?: CraftAttachmentPayload[]; }
 const TEXT_MODEL = 'openai/gpt-oss-120b';
 const VISION_MODEL = 'qwen/qwen3.8-27b';
 interface ApprovedSupabaseAsset {
@@ -506,8 +506,6 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
       capabilities: {
         chat: hasGroq || hasOpenRouter || hasGemini,
         build: hasGroq || hasOpenRouter || hasGemini,
-        create3d: hasGroq || hasOpenRouter,
-        image: false,
         vision: hasGroq || hasOpenRouter || hasGemini,
       },
     });
@@ -531,12 +529,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
   const mode = body.mode ?? 'build';
   const promptText = body.promptText?.trim() ?? '';
   if (!promptText) { res.status(400).json({ error: 'Missing promptText.' }); return; }
-  if (mode === 'image') {
-    res.status(501).json({ code: 'IMAGE_PROVIDER_REQUIRED', error: 'Image generation requires a dedicated image-generation provider.' });
-    return;
-  }
-
-  const privatePrompt = mode === 'build' || mode === 'create_3d' ? (process.env.ZUNO_DESIGN_INTELLIGENCE_PROMPT ?? '').trim() : '';
+  const privatePrompt = mode === 'build' ? (process.env.ZUNO_DESIGN_INTELLIGENCE_PROMPT ?? '').trim() : '';
   const approvedAssets = mode === 'build' ? await fetchApprovedSupabaseAssets() : [];
   const systemPrompt = [
     mode === 'chat' ? ZUNO_CHAT_IDENTITY_PROMPT : '',
