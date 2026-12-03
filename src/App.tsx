@@ -112,7 +112,7 @@ export default function App() {
     setIsLoadingProjects(true);
     try {
       const list = await storage.listProjects();
-      setProjects(list);
+      setProjects(list.filter((project) => project.mode !== 'creative'));
     } finally {
       setIsLoadingProjects(false);
     }
