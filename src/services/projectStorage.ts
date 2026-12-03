@@ -1,9 +1,7 @@
 import type {
   AppProject,
-  CreativeCategory,
   GeneratedAppBundle,
   ProjectMessage,
-  ProjectMode,
   TemplateType,
 } from '../types/project';
 
@@ -77,24 +75,18 @@ export async function listProjects(): Promise<AppProject[]> {
       const store = tx.objectStore(PROJECTS_STORE);
       const req = store.getAll();
       req.onsuccess = () => {
-        const list = (req.result as AppProject[]).sort((a, b) => b.updatedAtMillis - a.updatedAtMillis);
+        const list = (req.result as Array<AppProject & { mode?: string }>)
+          .filter((project) => project.mode !== 'creative')
+          .sort((a, b) => b.updatedAtMillis - a.updatedAtMillis);
         resolve(list);
       };
       req.onerror = () => reject(req.error);
     });
   } catch {
-    return readFallbackProjects().sort((a, b) => b.updatedAtMillis - a.updatedAtMillis);
+    return readFallbackProjects()
+      .filter((project) => (project as AppProject & { mode?: string }).mode !== 'creative')
+      .sort((a, b) => b.updatedAtMillis - a.updatedAtMillis);
   }
-}
-
-export async function listStandardProjects(): Promise<AppProject[]> {
-  const all = await listProjects();
-  return all.filter((p) => p.mode !== 'creative');
-}
-
-export async function listCreativeProjects(): Promise<AppProject[]> {
-  const all = await listProjects();
-  return all.filter((p) => p.mode === 'creative');
 }
 
 export async function getProject(projectId: string): Promise<AppProject | null> {
@@ -156,7 +148,6 @@ export async function createProject(
   prompt: string,
   templateType: TemplateType,
   bundle: GeneratedAppBundle,
-  options?: { mode?: ProjectMode; creativeCategory?: CreativeCategory }
 ): Promise<AppProject> {
   const projectId = createId();
   const now = Date.now();
@@ -166,8 +157,6 @@ export async function createProject(
     description: bundle.description.trim().slice(0, 500),
     initialPrompt: prompt.trim().slice(0, 2000),
     templateType,
-    ...(options?.mode ? { mode: options.mode } : {}),
-    ...(options?.creativeCategory ? { creativeCategory: options.creativeCategory } : {}),
     isStarred: false,
     version: 1,
     htmlCode: bundle.htmlCode,
