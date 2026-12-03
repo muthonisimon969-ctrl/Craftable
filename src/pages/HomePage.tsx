@@ -29,15 +29,6 @@ const SPARK_IDEAS: Array<{ label: string; prompt: string; cap: StudioCapability 
     cap: 'build',
   },
   {
-    label: '3D product showcase',
-    prompt: 'Create an interactive 3D sneaker product showcase in Three.js with studio lighting, color switcher, and OrbitControls.',
-    cap: 'create_3d',
-  },
-  {
-    label: '3D Kenyan rally game',
-    prompt: 'Create a 3D racing game with Kenyan roads, Rift Valley mountains, acacia trees, and mobile touch controls.',
-    cap: 'create_3d',
-  },
   {
     label: 'Brainstorm a SaaS idea',
     prompt: 'Help me architect an AI-assisted invoice & inventory web app for small retail teams.',
@@ -91,7 +82,7 @@ export function HomePage({
                 color: 'var(--text-muted)',
               }}
             >
-              From a first thought to a working experience — create it with Zuno AI.
+              Describe the website you need. Zuno AI will build it.
             </p>
           </div>
 
