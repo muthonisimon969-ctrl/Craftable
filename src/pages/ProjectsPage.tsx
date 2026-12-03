@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   Edit3,
-  Hammer,
   MoreVertical,
   Search,
   Sparkles,
