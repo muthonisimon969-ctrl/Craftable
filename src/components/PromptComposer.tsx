@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import {
   ArrowUp,
-  Box,
   Hammer,
   Image as ImageIcon,
   MessageSquare,
@@ -31,7 +30,6 @@ const CAPABILITY_OPTIONS: Array<{
 }> = [
   { id: 'build', label: 'Build App', icon: Hammer },
   { id: 'chat', label: 'Chat', icon: MessageSquare },
-  { id: 'create_3d', label: '3D Scene', icon: Box },
   { id: 'image', label: 'Create Image', icon: ImageIcon },
 ];
 
@@ -67,8 +65,6 @@ export function PromptComposer({
   const defaultPlaceholder =
     capability === 'chat'
       ? 'Ask anything, brainstorm an idea, or upload an image/file to analyze...'
-      : capability === 'create_3d'
-      ? 'Describe an interactive 3D world, product showcase, animation, or 3D game...'
       : capability === 'image'
       ? 'Describe the image or visual concept you want Zuno AI to generate...'
       : 'Describe a website, web app, dashboard, or interactive experience to build...';
@@ -76,8 +72,6 @@ export function PromptComposer({
   const submitLabel =
     capability === 'chat'
       ? 'Ask Zuno'
-      : capability === 'create_3d'
-      ? 'Create 3D'
       : capability === 'image'
       ? 'Create Image'
       : 'Start Building';
