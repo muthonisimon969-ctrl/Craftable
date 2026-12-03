@@ -3,28 +3,21 @@ import { type NavSection } from './components/AppNavigation';
 import { DeleteProjectModal, RenameProjectModal } from './components/Modals';
 import { AdminPage } from './pages/AdminPage';
 import { ChatStudioPage } from './pages/ChatStudioPage';
-import { CreativeWorkspacePage } from './pages/CreativeWorkspacePage';
 import { HomePage } from './pages/HomePage';
 import { ProjectsPage } from './pages/ProjectsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { WorkspacePage } from './pages/WorkspacePage';
 import { checkServerAiStatus, generateNewApp } from './services/craftAiService';
 import { selectDesignTemplate } from './data/designTemplates';
-import { generateCreativeProject } from './services/creativeAiService';
 import * as storage from './services/projectStorage';
 import {
-  generateAiVisual,
   loadChatHistory,
-  loadCreatedImages,
   saveChatHistory,
-  saveCreatedImages,
   sendUnifiedChatTurn,
 } from './services/unifiedChatService';
 import type {
   AppProject,
   ChatThreadMessage,
-  CreativeCategory,
-  GeneratedVisualAsset,
   PromptAttachment,
   StudioCapability,
   TemplateType,
@@ -40,7 +33,7 @@ type AppRoute =
   | { view: 'settings' }
   | { view: 'admin' }
   | { view: 'workspace'; projectId: string }
-  | { view: 'creative_workspace'; projectId: string };
+;
 
 function parseRoute(): AppRoute {
   const path = window.location.pathname;
@@ -50,10 +43,6 @@ function parseRoute(): AppRoute {
   if (/^\/projects\/?$/.test(path)) return { view: 'projects' };
   if (/^\/settings\/?$/.test(path)) return { view: 'settings' };
 
-  const creativeMatch = /^\/creative\/([^/]+)\/?$/.exec(path);
-  if (creativeMatch) {
-    return { view: 'creative_workspace', projectId: decodeURIComponent(creativeMatch[1]) };
-  }
   const wsMatch = /^\/workspace\/([^/]+)\/?$/.exec(path);
   if (wsMatch) {
     return { view: 'workspace', projectId: decodeURIComponent(wsMatch[1]) };
@@ -89,8 +78,6 @@ export default function App() {
   const [chatMessages, setChatMessages] = useState<ChatThreadMessage[]>(() => loadChatHistory());
   const [isChatReplying, setIsChatReplying] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
-
-  const [createdImages, setCreatedImages] = useState<GeneratedVisualAsset[]>(() => loadCreatedImages());
 
   const [projectToRename, setProjectToRename] = useState<AppProject | null>(null);
   const [projectToDelete, setProjectToDelete] = useState<AppProject | null>(null);
@@ -204,71 +191,6 @@ export default function App() {
     }
   };
 
-  const handleCreate3dProject = async (
-    prompt: string,
-    category: CreativeCategory = '3d_game',
-    attachments: PromptAttachment[] = []
-  ) => {
-    if (isBusy) return;
-    setIsBusy(true);
-    setBusyStatus('Connecting to Zuno 3D Studio...');
-    setErrorMessage(null);
-
-    try {
-      const bundle = await generateCreativeProject(
-        prompt,
-        category,
-        null,
-        (stage) => setBusyStatus(stage),
-        attachments
-      );
-      setBusyStatus('Saving 3D experience...');
-      const created = await storage.createProject(prompt, 'web_app', bundle, {
-        mode: 'creative',
-        creativeCategory: category,
-      });
-      upsertProject(created);
-      setIsBusy(false);
-      setBusyStatus('');
-      setHomePrompt('');
-      setHomeAttachments([]);
-      pushRoute(`/creative/${encodeURIComponent(created.id)}`, {
-        view: 'creative_workspace',
-        projectId: created.id,
-      });
-    } catch (err) {
-      setIsBusy(false);
-      setBusyStatus('');
-      setErrorMessage(
-        err instanceof Error ? err.message : '3D Studio could not complete this request.'
-      );
-    }
-  };
-
-  const handleGenerateImage = async (prompt: string, attachments: PromptAttachment[] = []) => {
-    if (isBusy) return;
-    setIsBusy(true);
-    setBusyStatus('Generating image with Zuno AI...');
-    setErrorMessage(null);
-
-    try {
-      const asset = await generateAiVisual(prompt, attachments);
-      const next = [asset, ...createdImages].slice(0, 16);
-      setCreatedImages(next);
-      saveCreatedImages(next);
-      setIsBusy(false);
-      setBusyStatus('');
-      setHomePrompt('');
-      setHomeAttachments([]);
-    } catch (err) {
-      setIsBusy(false);
-      setBusyStatus('');
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Image creation did not succeed.'
-      );
-    }
-  };
-
   const handleSendChatTurn = async (text: string, attachments: PromptAttachment[] = []) => {
     if (isChatReplying) return;
     setChatError(null);
@@ -316,27 +238,17 @@ export default function App() {
       setHomeAttachments([]);
       pushRoute('/chat', { view: 'chat' });
       await handleSendChatTurn(trimmed, attachments);
-    } else if (homeCapability === 'create_3d') {
-      await handleCreate3dProject(trimmed, '3d_game', homeAttachments);
-    } else if (homeCapability === 'image') {
-      await handleGenerateImage(trimmed, homeAttachments);
     } else {
       await handleBuildWebApp(trimmed, 'web_app', homeAttachments);
     }
   };
 
   const handleOpenProject = (project: AppProject) => {
-    if (project.mode === 'creative') {
-      pushRoute(`/creative/${encodeURIComponent(project.id)}`, {
-        view: 'creative_workspace',
-        projectId: project.id,
-      });
-    } else {
-      pushRoute(`/workspace/${encodeURIComponent(project.id)}`, {
-        view: 'workspace',
-        projectId: project.id,
-      });
-    }
+    if (project.mode === 'creative') return;
+    pushRoute(`/workspace/${encodeURIComponent(project.id)}`, {
+      view: 'workspace',
+      projectId: project.id,
+    });
   };
 
   const handleToggleStar = async (project: AppProject) => {
@@ -362,14 +274,6 @@ export default function App() {
         <AdminPage
           onNavigateHome={() => handleNavigateSection('settings')}
           onStatusChanged={refreshServerStatus}
-        />
-      ) : route.view === 'creative_workspace' ? (
-        <CreativeWorkspacePage
-          key={route.projectId}
-          projectId={route.projectId}
-          onNavigateBack={() => handleNavigateSection('projects')}
-          onProjectUpdated={upsertProject}
-          onRequestRename={(proj) => setProjectToRename(proj)}
         />
       ) : route.view === 'workspace' ? (
         <WorkspacePage
@@ -403,11 +307,6 @@ export default function App() {
             setHomePrompt(prompt);
             setHomeCapability('build');
             handleBuildWebApp(prompt);
-          }}
-          onHandOffTo3d={(prompt) => {
-            setHomePrompt(prompt);
-            setHomeCapability('create_3d');
-            handleCreate3dProject(prompt);
           }}
         />
       ) : route.view === 'projects' ? (
