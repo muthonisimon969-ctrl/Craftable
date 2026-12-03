@@ -525,7 +525,12 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
 
   const body = parseRequestJsonBody<CraftRequestBody>(req);
   if (!body) { res.status(400).json({ error: 'Invalid JSON request body.' }); return; }
-  const mode = body.mode ?? 'build';
+  const requestedMode = (body as { mode?: unknown }).mode;
+  if (requestedMode !== undefined && requestedMode !== 'build' && requestedMode !== 'chat') {
+    res.status(400).json({ error: 'Unsupported mode. Zuno currently supports website building and chat.' });
+    return;
+  }
+  const mode: 'build' | 'chat' = requestedMode === 'chat' ? 'chat' : 'build';
   const promptText = body.promptText?.trim() ?? '';
   if (!promptText) { res.status(400).json({ error: 'Missing promptText.' }); return; }
   const privatePrompt = mode === 'build' ? (process.env.ZUNO_DESIGN_INTELLIGENCE_PROMPT ?? '').trim() : '';
