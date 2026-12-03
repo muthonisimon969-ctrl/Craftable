@@ -2,7 +2,7 @@
   "name": "zuno-ai-web",
   "private": true,
   "version": "1.0.0",
-  "description": "Zuno AI — AI-powered prompt-to-website and 3D game builder with live interactive preview, multi-file code explorer, and AI template library.",
+  "description": "Zuno AI — AI-powered prompt-to-website builder with chat, image generation, live preview, and AI template library.",
   "type": "module",
   "scripts": {
     "dev": "vite",
