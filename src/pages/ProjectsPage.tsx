@@ -44,7 +44,6 @@ export function ProjectsPage({
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return projects.filter((p) => {
-      if (p.mode === 'creative') return false;
       if (filterMode === 'starred' && !p.isStarred) return false;
       if (!q) return true;
       return (
