@@ -170,9 +170,7 @@ export default function App() {
         attachments
       );
       setBusyStatus('Saving project...');
-      const created = await storage.createProject(prompt, templateType, bundle, {
-        mode: 'standard',
-      });
+      const created = await storage.createProject(prompt, templateType, bundle);
       upsertProject(created);
       setIsBusy(false);
       setBusyStatus('');
@@ -244,7 +242,6 @@ export default function App() {
   };
 
   const handleOpenProject = (project: AppProject) => {
-    if (project.mode === 'creative') return;
     pushRoute(`/workspace/${encodeURIComponent(project.id)}`, {
       view: 'workspace',
       projectId: project.id,
