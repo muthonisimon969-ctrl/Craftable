@@ -12,7 +12,7 @@ The application is built with React, TypeScript and Vite, and deployed on Vercel
 - **Projects:** save, reopen, rename, star and delete website projects.
 - **Admin controls:** manage server-side AI provider configuration without exposing API keys to the browser.
 
-Zuno is intentionally focused on website creation. Standalone image generation, 3D scenes and games are not part of the current product.
+Zuno is intentionally focused on website creation.
 
 ## Private design intelligence
 
