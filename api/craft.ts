@@ -651,7 +651,6 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
         }
       }
       if (issues.length > 0) {
-        res.status(422);
         finishLongResponse({
           code: 'BUILD_QUALITY_GATE_FAILED',
           error: 'Zuno could not verify the required responsive website structure after its repair attempts. Please retry the build.',
@@ -668,7 +667,6 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
       ? sanitizeGeneratedImageSources(rawAnswer, approvedAssets)
       : rawAnswer;
 
-    res.status(200);
     finishLongResponse({
       text: answer,
       model: candidate.model,
@@ -679,6 +677,5 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     return;
   }
 
-  res.status(502);
-  finishLongResponse({ error: lastError });
+  finishLongResponse({ code: 'AI_PROVIDER_FAILURE', error: lastError });
 }
