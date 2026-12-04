@@ -2,6 +2,8 @@ import {
   buildAdminCookieHeader,
   createAdminSessionToken,
   getActiveServerKeys,
+  getAdminInstructions,
+  saveAdminInstructions,
   getAdminPassword,
   isAdminRequestAuthenticated,
   parseKeyList,
@@ -13,7 +15,8 @@ import {
 } from './_keyVault.js';
 
 interface AdminPostBody {
-  action?: 'login' | 'logout' | 'save_keys' | 'test_keys';
+  action?: 'login' | 'logout' | 'save_keys' | 'test_keys' | 'save_instructions';
+  instructionsText?: string;
   password?: string;
   keysText?: string;
 }
@@ -34,8 +37,11 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     }
 
     const { keys, persistenceMode } = await getActiveServerKeys();
+    const adminInstructions = await getAdminInstructions();
     res.status(200).json({
       authenticated: true,
+      instructionsText: adminInstructions.text,
+      instructionsPersistenceMode: adminInstructions.persistenceMode,
       hasAdminPassword: Boolean(configuredPassword),
       keyCount: keys.length,
       ready: keys.length > 0,
@@ -95,6 +101,13 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     return;
   }
 
+  if (body.action === 'save_instructions') {
+    const value = typeof body.instructionsText === 'string' ? body.instructionsText : '';
+    if (value.length > 20000) { res.status(400).json({ error: 'Instructions must be 20,000 characters or fewer.' }); return; }
+    const saved = await saveAdminInstructions(value);
+    res.status(200).json({ ok: true, persistenceMode: saved.persistenceMode, characterCount: value.trim().length, message: saved.persistenceMode === 'kv_encrypted' ? 'AI instructions saved to the encrypted server vault.' : 'Instructions are active on this server instance only. Configure KV_REST_API_URL and KV_REST_API_TOKEN in Vercel for persistence across serverless restarts.' });
+    return;
+  }
   if (body.action === 'save_keys') {
     const parsedKeys = parseKeyList(body.keysText ?? '');
     if (parsedKeys.length === 0 && (body.keysText ?? '').trim().length > 0) {
