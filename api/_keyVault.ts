@@ -12,6 +12,9 @@ export interface HttpRes {
   status: (code: number) => HttpRes;
   json: (body: unknown) => void;
   setHeader: (name: string, value: string | string[]) => void;
+  write?: (chunk: string) => boolean;
+  flush?: () => void;
+  end?: (chunk?: string) => void;
 }
 
 export type PersistenceMode =
