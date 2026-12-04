@@ -422,10 +422,24 @@ export async function iterateExistingApp(
   const rawText = await executeZunoServerRequest(lines.join('\n'), onStageUpdate, undefined, 'edit');
   let bundle = parseCraftAiResponse(rawText, existingFallback);
   const unchanged = () => bundle.htmlCode === activeHtml && bundle.cssCode === activeCss && bundle.jsCode === activeJs;
-  if (expectsCodeChange && unchanged()) {
+  const requestedEditMismatch = (): string => {
+    const removal = /\\b(?:remove|delete|take out|get rid of|eliminate|hide)\\s+(?:the|a|an|this|that)?\\s*(hero|banner|testimonials?|faq|features?|pricing|gallery|contact|about|footer|header)\\b/i.exec(userPrompt);
+    if (removal) {
+      const target = removal[1].toLowerCase();
+      const targetPattern = new RegExp('(?:class|id|aria-label)\\\\s*=\\\\s*["\\\\'][^"\\\\']*\\\\b' + target + '(?:[-_\\\\w]*)\\\\b[^"\\\\']*["\\\\']', 'i');
+      if (targetPattern.test(bundle.htmlCode)) return 'The user explicitly asked to remove the ' + target + ', but matching ' + target + ' markup is still present. Remove it completely.';
+    }
+    const addition = /\\b(?:add|create|insert|include)\\s+(?:a|an|the|new)?\\s*([a-z][a-z0-9 -]{1,30}?)\\s+(?:section|block|area)\\b/i.exec(userPrompt);
+    if (addition) {
+      const target = addition[1].trim().toLowerCase();
+      if (target && !bundle.htmlCode.toLowerCase().includes(target)) return 'The user asked to add a ' + target + ' section, but it is not present in the updated HTML. Add it.';
+    }
+    return '';
+  };
+  if (expectsCodeChange && (unchanged() || requestedEditMismatch())) {
     onStageUpdate('The first response did not change the website. Asking Zuno to apply the edit...');
     const retryPrompt = [
-      'IMPORTANT: THE PREVIOUS RESPONSE DID NOT CHANGE ANY CODE. Apply this exact edit now: ' + userPrompt,
+      'IMPORTANT: THE PREVIOUS RESPONSE DID NOT correctly apply the requested edit. ' + (unchanged() ? 'No code changed.' : requestedEditMismatch()),\n      'Apply this exact edit now: ' + userPrompt,
       'Return complete updated HTML, CSS and JS. Do not answer conversationally or only describe the change.',
       'Current HTML:\n' + activeHtml,
       'Current CSS:\n' + activeCss,
@@ -434,7 +448,7 @@ export async function iterateExistingApp(
     const retryText = await executeZunoServerRequest(retryPrompt, onStageUpdate, undefined, 'edit');
     bundle = parseCraftAiResponse(retryText, existingFallback);
   }
-  if (expectsCodeChange && bundle.htmlCode === activeHtml && bundle.cssCode === activeCss && bundle.jsCode === activeJs) {
+  if (expectsCodeChange && (bundle.htmlCode === activeHtml && bundle.cssCode === activeCss && bundle.jsCode === activeJs || requestedEditMismatch())) {
     throw new Error('Zuno could not apply that edit. No website code was changed. Please try a more specific instruction.');
   }
   return finalizeBundle(userPrompt, bundle, existingFallback, onStageUpdate);

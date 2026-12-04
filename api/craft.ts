@@ -633,7 +633,8 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     }
 
     // Preserve the model's art direction. Responsive guardrails are additive.
-    const answer = mode === 'build' || mode === 'edit'
+    // Do not re-sanitize an existing project's images during edits: an older but valid image may no longer be active in the library. Build-time image validation remains unchanged.
+    const answer = mode === 'build'
       ? sanitizeGeneratedImageSources(rawAnswer, approvedAssets)
       : rawAnswer;
 
