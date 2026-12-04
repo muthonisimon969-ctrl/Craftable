@@ -351,7 +351,7 @@ export async function getAdminInstructions(): Promise<{ text: string; persistenc
   if (runtimeAdminInstructions) return { text: runtimeAdminInstructions, persistenceMode: hasKvConfig() ? 'kv_encrypted' : 'session_memory' };
   if (hasKvConfig()) {
     try {
-      const base = process.env.KV_REST_API_URL!.replace(/\\/+$/, '');
+      const base = process.env.KV_REST_API_URL!.replace(/\/+$/, '');
       const response = await fetch(base + '/get/' + encodeURIComponent(ADMIN_INSTRUCTIONS_KEY), { headers: { Authorization: 'Bearer ' + process.env.KV_REST_API_TOKEN!.trim() } });
       if (response.ok) {
         const payload = await response.json() as { result?: string | null };
@@ -371,7 +371,7 @@ export async function saveAdminInstructions(text: string): Promise<{ persistence
   if (hasKvConfig()) {
     try {
       const encrypted = encryptText(cleaned);
-      const base = process.env.KV_REST_API_URL!.replace(/\\/+$/, '');
+      const base = process.env.KV_REST_API_URL!.replace(/\/+$/, '');
       const response = await fetch(base + '/set/' + encodeURIComponent(ADMIN_INSTRUCTIONS_KEY), { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.KV_REST_API_TOKEN!.trim(), 'Content-Type': 'application/json' }, body: JSON.stringify(encrypted) });
       if (response.ok) return { persistenceMode: 'kv_encrypted' };
     } catch { /* Report instance-only storage honestly. */ }
