@@ -471,7 +471,7 @@ async function requestBuildRepair(
     buildMessages(repairPrompt, systemPrompt + '\\n\\nYou are performing a focused repair pass. Fix the listed defects, preserve everything that already works, and return the complete required output.'),
     0.15,
     14000,
-    22000
+    20000
   );
   const repaired = result.content;
   return repaired && /<<<HTML>>>/i.test(repaired) && /<<<CSS>>>/i.test(repaired) ? repaired : null;
@@ -575,7 +575,32 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
   }
 
   let lastError = 'No configured AI provider returned a response.';
+  // Leave room for two quality-repair passes and the final response inside Vercel's function limit.
+  const executionDeadline = Date.now() + 165_000;
+  let keepAliveTimer: ReturnType<typeof setInterval> | null = null;
+  const finishLongResponse = (payload: unknown) => {
+    if (keepAliveTimer) clearInterval(keepAliveTimer);
+    if (typeof res.end === 'function') res.end(JSON.stringify(payload));
+    else res.json(payload);
+  };
+  if (mode === 'build' || mode === 'edit') {
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    // A small streamed heartbeat prevents idle HTTP proxies from closing a long AI build.
+    if (typeof res.write === 'function') {
+      res.write(' ');
+      if (typeof res.flush === 'function') res.flush();
+      keepAliveTimer = setInterval(() => {
+        res.write?.(' ');
+        res.flush?.();
+      }, 10000);
+    }
+  }
   for (const candidate of candidates) {
+    const remainingMs = executionDeadline - Date.now();
+    if (remainingMs < 25000) {
+      lastError = 'Zuno reached its safe build time budget before another provider could finish.';
+      break;
+    }
     const result = await callModel(
       candidate.provider,
       candidate.key,
@@ -593,7 +618,9 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
       ),
       mode === 'chat' ? 0.65 : 0.25,
       16000,
-      mode === 'build' ? 55000 : 55000
+      mode === 'build' || mode === 'edit'
+        ? Math.min(100000, Math.max(1000, remainingMs - 42000))
+        : 55000
     );
     if (!result.content) {
       lastError = result.error || candidate.provider.toUpperCase() + ' returned no content.';
@@ -624,9 +651,10 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
         }
       }
       if (issues.length > 0) {
-        res.status(422).json({
+        res.status(422);
+        finishLongResponse({
           code: 'BUILD_QUALITY_GATE_FAILED',
-          error: 'Zuno could not verify the required responsive website structure. Please retry the build.',
+          error: 'Zuno could not verify the required responsive website structure after its repair attempts. Please retry the build.',
           qualityReview: 'failed',
           issues,
         });
@@ -640,7 +668,8 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
       ? sanitizeGeneratedImageSources(rawAnswer, approvedAssets)
       : rawAnswer;
 
-    res.status(200).json({
+    res.status(200);
+    finishLongResponse({
       text: answer,
       model: candidate.model,
       provider: candidate.provider,
@@ -650,5 +679,6 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     return;
   }
 
-  res.status(502).json({ error: lastError });
+  res.status(502);
+  finishLongResponse({ error: lastError });
 }
