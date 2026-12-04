@@ -532,7 +532,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
   const promptText = body.promptText?.trim() ?? '';
   if (!promptText) { res.status(400).json({ error: 'Missing promptText.' }); return; }
   const privatePrompt = mode === 'build' || mode === 'create_3d' ? (process.env.ZUNO_DESIGN_INTELLIGENCE_PROMPT ?? '').trim() : '';
-  const approvedAssets = mode === 'build' || mode === 'edit' ? await fetchApprovedSupabaseAssets() : [];
+  const approvedAssets = mode === 'build' ? await fetchApprovedSupabaseAssets() : [];
   const systemPrompt = [
     mode === 'chat' ? ZUNO_CHAT_IDENTITY_PROMPT : '',
     body.systemPrompt?.trim() ?? '',
