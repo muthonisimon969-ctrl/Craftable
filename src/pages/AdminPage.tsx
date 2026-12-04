@@ -36,6 +36,10 @@ export function AdminPage({ onNavigateHome, onStatusChanged }: AdminPageProps) {
 
   const [passwordInput, setPasswordInput] = useState('');
   const [keysInput, setKeysInput] = useState('');
+  const [instructionsInput, setInstructionsInput] = useState('');
+  const [instructionsPersistenceMode, setInstructionsPersistenceMode] = useState('empty');
+  const [instructionsBusy, setInstructionsBusy] = useState(false);
+  const [instructionsFeedback, setInstructionsFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [busyAction, setBusyAction] = useState<'login' | 'save' | 'test' | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
@@ -95,7 +99,11 @@ export function AdminPage({ onNavigateHome, onStatusChanged }: AdminPageProps) {
         keyCount?: number;
         ready?: boolean;
         persistenceMode?: string;
+        instructionsText?: string;
+        instructionsPersistenceMode?: string;
       };
+      setInstructionsInput(data.instructionsText ?? '');
+      setInstructionsPersistenceMode(data.instructionsPersistenceMode ?? 'empty');
       setSession({
         loading: false,
         authenticated: Boolean(data.authenticated),
@@ -144,6 +152,10 @@ export function AdminPage({ onNavigateHome, onStatusChanged }: AdminPageProps) {
           ready: Boolean(data?.ready),
           persistenceMode: data?.persistenceMode ?? 'unconfigured',
         });
+        const adminRes = await fetch('/api/admin', { method: 'GET', cache: 'no-store' });
+        const adminData = await adminRes.json().catch(() => null) as { instructionsText?: string; instructionsPersistenceMode?: string } | null;
+        setInstructionsInput(adminData?.instructionsText ?? '');
+        setInstructionsPersistenceMode(adminData?.instructionsPersistenceMode ?? 'empty');
       }
     } catch {
       setFeedback({ kind: 'err', text: 'Failed to reach admin server.' });
@@ -221,6 +233,20 @@ export function AdminPage({ onNavigateHome, onStatusChanged }: AdminPageProps) {
     }
   };
 
+  const handleSaveInstructions = async () => {
+    if (instructionsBusy) return;
+    setInstructionsBusy(true);
+    setInstructionsFeedback(null);
+    try {
+      const res = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'save_instructions', instructionsText: instructionsInput }) });
+      const data = await res.json().catch(() => null) as { error?: string; message?: string; persistenceMode?: string } | null;
+      if (!res.ok) throw new Error(data?.error || 'Could not save AI instructions.');
+      setInstructionsPersistenceMode(data?.persistenceMode ?? 'session_memory');
+      setInstructionsFeedback({ kind: 'ok', text: data?.message || 'AI instructions saved.' });
+    } catch (err) {
+      setInstructionsFeedback({ kind: 'err', text: err instanceof Error ? err.message : 'Could not save AI instructions.' });
+    } finally { setInstructionsBusy(false); }
+  };
   const handleLogout = async () => {
     await fetch('/api/admin', {
       method: 'POST',
@@ -413,6 +439,32 @@ export function AdminPage({ onNavigateHome, onStatusChanged }: AdminPageProps) {
                   <span>{busyAction === 'save' ? 'Saving Securely...' : 'Save Keys to Server'}</span>
                 </button>
               </form>
+            </section>
+
+
+            <section className="hero-card">
+              <div className="hero-card-inner">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Sparkles size={20} style={{ color: 'var(--coral)' }} />
+                  <h2 style={{ margin: 0, fontSize: '1.12rem' }}>Zuno AI Instructions</h2>
+                </div>
+                <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-muted)' }}>
+                  Paste owner instructions for Zuno's website creation, editing and 3D generation. They are added server-side and are never exposed to normal users or browser storage.
+                </p>
+                <span className="badge font-mono">
+                  {instructionsPersistenceMode === 'kv_encrypted' ? 'Encrypted server vault' : instructionsPersistenceMode === 'session_memory' ? 'Current server instance only' : 'No saved instructions'}
+                </span>
+                <textarea className="prompt-textarea" value={instructionsInput} onChange={(e) => setInstructionsInput(e.target.value)} maxLength={20000} spellCheck placeholder="Example: For e-commerce builds, keep the hero visually dominant, use accurate product imagery, maintain consistent mobile and desktop art direction, and make every CTA functional." style={{ minHeight: 220, lineHeight: 1.6 }} />
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, color: 'var(--text-muted)', fontSize: '0.78rem' }}>
+                  <span>Owner instructions · max 20,000 characters</span><span>{instructionsInput.length.toLocaleString()} / 20,000</span>
+                </div>
+                {instructionsFeedback && <div className={instructionsFeedback.kind === 'err' ? 'error-card' : 'card-assistant'}><p style={{ margin: 0, fontSize: '0.86rem' }}>{instructionsFeedback.text}</p></div>}
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button type="button" className="btn-primary" onClick={handleSaveInstructions} disabled={instructionsBusy}><Sparkles size={17} /><span>{instructionsBusy ? 'Saving...' : 'Save AI Instructions'}</span></button>
+                  <button type="button" className="btn-outline" onClick={() => { setInstructionsInput(''); setInstructionsFeedback(null); }}>Clear editor</button>
+                </div>
+                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>For persistence across Vercel serverless restarts, configure KV_REST_API_URL and KV_REST_API_TOKEN. Without KV, instructions remain active only on the current server instance.</p>
+              </div>
             </section>
 
             <section className="hero-card">
