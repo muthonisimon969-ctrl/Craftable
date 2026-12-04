@@ -24,9 +24,11 @@ export type PersistenceMode =
 
 const COOKIE_NAME = 'zuno_admin_session';
 const KV_STORAGE_KEY = 'zuno_ai:groq_keys_enc_v1';
+const ADMIN_INSTRUCTIONS_KEY = 'zuno_ai:admin_instructions_enc_v1';
 const LOCAL_VAULT_FILE = path.resolve(process.cwd(), '.zuno-groq-keys.local.json');
 
 let runtimeKeys: string[] | null = null;
+let runtimeAdminInstructions = '';
 let legacyGeminiVaultCleanupAttempted = false;
 
 async function clearLegacyGeminiVault(): Promise<void> {
@@ -341,4 +343,38 @@ export function parseRequestJsonBody<T>(req: HttpReq): T | null {
     return req.body as T;
   }
   return {} as T;
+}
+
+
+/** Owner-authored operating instructions, encrypted in the existing KV vault. */
+export async function getAdminInstructions(): Promise<{ text: string; persistenceMode: 'kv_encrypted' | 'session_memory' | 'empty' }> {
+  if (runtimeAdminInstructions) return { text: runtimeAdminInstructions, persistenceMode: hasKvConfig() ? 'kv_encrypted' : 'session_memory' };
+  if (hasKvConfig()) {
+    try {
+      const base = process.env.KV_REST_API_URL!.replace(/\/+$/, '');
+      const response = await fetch(base + '/get/' + encodeURIComponent(ADMIN_INSTRUCTIONS_KEY), { headers: { Authorization: 'Bearer ' + process.env.KV_REST_API_TOKEN!.trim() } });
+      if (response.ok) {
+        const payload = await response.json() as { result?: string | null };
+        if (payload.result) {
+          const decrypted = decryptText(payload.result);
+          if (decrypted) { runtimeAdminInstructions = decrypted.slice(0, 20000); return { text: runtimeAdminInstructions, persistenceMode: 'kv_encrypted' }; }
+        }
+      }
+    } catch { /* Use the current instance fallback. */ }
+  }
+  return { text: runtimeAdminInstructions, persistenceMode: runtimeAdminInstructions ? 'session_memory' : 'empty' };
+}
+
+export async function saveAdminInstructions(text: string): Promise<{ persistenceMode: 'kv_encrypted' | 'session_memory' }> {
+  const cleaned = text.trim().slice(0, 20000);
+  runtimeAdminInstructions = cleaned;
+  if (hasKvConfig()) {
+    try {
+      const encrypted = encryptText(cleaned);
+      const base = process.env.KV_REST_API_URL!.replace(/\/+$/, '');
+      const response = await fetch(base + '/set/' + encodeURIComponent(ADMIN_INSTRUCTIONS_KEY), { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.KV_REST_API_TOKEN!.trim(), 'Content-Type': 'application/json' }, body: JSON.stringify(encrypted) });
+      if (response.ok) return { persistenceMode: 'kv_encrypted' };
+    } catch { /* Report instance-only storage honestly. */ }
+  }
+  return { persistenceMode: 'session_memory' };
 }

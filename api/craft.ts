@@ -1,4 +1,4 @@
-import { getActiveServerKeys, parseRequestJsonBody, type HttpReq, type HttpRes } from './_keyVault.js';
+import { getActiveServerKeys, getAdminInstructions, parseRequestJsonBody, type HttpReq, type HttpRes } from './_keyVault.js';
 export interface CraftAttachmentPayload { name: string; mimeType: string; dataBase64?: string; textContent?: string; }
 interface CraftRequestBody { mode?: 'build' | 'edit' | 'chat' | 'create_3d'; promptText?: string; systemPrompt?: string; attachments?: CraftAttachmentPayload[]; }
 const TEXT_MODEL = 'openai/gpt-oss-120b';
@@ -532,11 +532,13 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
   const promptText = body.promptText?.trim() ?? '';
   if (!promptText) { res.status(400).json({ error: 'Missing promptText.' }); return; }
   const privatePrompt = mode === 'build' || mode === 'create_3d' ? (process.env.ZUNO_DESIGN_INTELLIGENCE_PROMPT ?? '').trim() : '';
+  const ownerInstructions = mode === 'build' || mode === 'edit' || mode === 'create_3d' ? (await getAdminInstructions()).text : '';
   const approvedAssets = mode === 'build' ? await fetchApprovedSupabaseAssets() : [];
   const systemPrompt = [
     mode === 'chat' ? ZUNO_CHAT_IDENTITY_PROMPT : '',
     body.systemPrompt?.trim() ?? '',
     privatePrompt,
+    ownerInstructions ? 'OWNER-DEFINED ZUNO OPERATING INSTRUCTIONS — apply when relevant while preserving platform security, user intent and the existing build/edit architecture:\n' + ownerInstructions : '',
     mode === 'build' ? BUILD_QUALITY_PROMPT : '',
     mode === 'edit' ? 'EDIT MODE: honor the latest requested change exactly. Do not force a hero, product grid, or any section that the user asks to remove. Preserve unrelated existing code and behavior.' : '',
     mode === 'build' ? buildSupabaseImageRules(approvedAssets, promptText) : '',
