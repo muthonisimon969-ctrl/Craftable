@@ -1,6 +1,6 @@
 import { getActiveServerKeys, parseRequestJsonBody, type HttpReq, type HttpRes } from './_keyVault.js';
 export interface CraftAttachmentPayload { name: string; mimeType: string; dataBase64?: string; textContent?: string; }
-interface CraftRequestBody { mode?: 'build' | 'chat' | 'create_3d'; promptText?: string; systemPrompt?: string; attachments?: CraftAttachmentPayload[]; }
+interface CraftRequestBody { mode?: 'build' | 'edit' | 'chat' | 'create_3d'; promptText?: string; systemPrompt?: string; attachments?: CraftAttachmentPayload[]; }
 const TEXT_MODEL = 'openai/gpt-oss-120b';
 const VISION_MODEL = 'qwen/qwen3.8-27b';
 interface ApprovedSupabaseAsset {
@@ -532,12 +532,13 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
   const promptText = body.promptText?.trim() ?? '';
   if (!promptText) { res.status(400).json({ error: 'Missing promptText.' }); return; }
   const privatePrompt = mode === 'build' || mode === 'create_3d' ? (process.env.ZUNO_DESIGN_INTELLIGENCE_PROMPT ?? '').trim() : '';
-  const approvedAssets = mode === 'build' ? await fetchApprovedSupabaseAssets() : [];
+  const approvedAssets = mode === 'build' || mode === 'edit' ? await fetchApprovedSupabaseAssets() : [];
   const systemPrompt = [
     mode === 'chat' ? ZUNO_CHAT_IDENTITY_PROMPT : '',
     body.systemPrompt?.trim() ?? '',
     privatePrompt,
     mode === 'build' ? BUILD_QUALITY_PROMPT : '',
+    mode === 'edit' ? 'EDIT MODE: honor the latest requested change exactly. Do not force a hero, product grid, or any section that the user asks to remove. Preserve unrelated existing code and behavior.' : '',
     mode === 'build' ? buildSupabaseImageRules(approvedAssets, promptText) : '',
   ].filter(Boolean).join('\n\n');
   const hasImages = (body.attachments ?? []).some((a) =>
@@ -556,8 +557,8 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
   const addGroq = () => { if (hasGroq) keys.forEach((key) => candidates.push({ provider: 'groq', key, model: groqModel })); };
   const addOpenRouter = () => { if (hasOpenRouter) candidates.push({ provider: 'openrouter', key: openRouterKey, model: openRouterModel }); };
 
-  if (mode === 'build') {
-    // Gemini is the primary website builder. Other providers are resilience fallbacks.
+  if (mode === 'build' || mode === 'edit') {
+    // Gemini is primary for both new builds and scoped website edits. Other providers are resilience fallbacks.
     addGemini();
     addOpenRouter();
     addGroq();
@@ -632,7 +633,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
     }
 
     // Preserve the model's art direction. Responsive guardrails are additive.
-    const answer = mode === 'build'
+    const answer = mode === 'build' || mode === 'edit'
       ? sanitizeGeneratedImageSources(rawAnswer, approvedAssets)
       : rawAnswer;
 

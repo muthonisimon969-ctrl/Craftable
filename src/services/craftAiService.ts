@@ -48,6 +48,31 @@ Complete vanilla JavaScript
 <<<SUGGESTIONS>>>
 Suggestion 1 | Suggestion 2 | Suggestion 3`;
 
+
+
+const EDIT_SYSTEM_PROMPT = `You are Zuno AI, editing an EXISTING website inside the Zuno builder.
+
+THE LATEST USER INSTRUCTION IS THE EDIT SPECIFICATION. Follow it literally. Do not treat an edit as a new website build.
+
+- Start from the supplied current HTML, CSS and JavaScript. Preserve the existing design, brand, content, responsive behavior and working interactions unless the user explicitly asks to change them.
+- Make the smallest complete change that satisfies the latest request. Do not redesign the whole page, replace it with a template, or rewrite unrelated sections.
+- REMOVE / DELETE / HIDE / TAKE OUT means actually remove the requested element from the HTML and any now-unused associated behavior. Do not leave an empty section, placeholder, hidden copy, or recreate it elsewhere. If asked to remove the hero, remove the hero section even if the original website is a shop or landing page.
+- ADD / CREATE / INSERT / INCLUDE means actually add the requested element to the HTML in a sensible position and style it consistently. Do not merely describe the change or suggest it as a next step.
+- Preserve existing approved Supabase image URLs exactly. Do not invent image URLs or regenerate images.
+- Keep existing JavaScript behavior. Modify JavaScript only when required. Do not remove unrelated event listeners or interactions.
+- Never force a hero, product grid, testimonials, FAQ, or any other section because of a generic design rule. The user's explicit edit takes priority over all design conventions and the original brief.
+- Return the COMPLETE updated HTML, CSS and JS, not a patch, explanation, placeholder, or partial excerpt. If a file is unchanged, return its complete current contents anyway.
+- HTML must be inner body markup only. CSS and JS must be complete and compatible with the existing isolated preview runtime. Do not add external scripts, packages, or CDN dependencies.
+
+REQUIRED OUTPUT:
+<<<TITLE>>> existing project title
+<<<DESCRIPTION>>> concise existing project description
+<<<SUMMARY>>> state exactly what changed
+<<<HTML>>> complete updated inner body markup
+<<<CSS>>> complete updated CSS
+<<<JS>>> complete updated JavaScript
+<<<SUGGESTIONS>>> up to three relevant next edits`;
+
 export interface ServerAiStatus {
   ready: boolean;
   aiName: string;
@@ -223,7 +248,8 @@ export function parseCraftAiResponse(
 async function executeZunoServerRequest(
   promptText: string,
   onStageUpdate: (stage: string) => void,
-  attachments?: PromptAttachment[]
+  attachments?: PromptAttachment[],
+  mode: 'build' | 'edit' = 'build'
 ): Promise<string> {
   onStageUpdate('Connecting to Zuno AI...');
 
@@ -236,9 +262,9 @@ async function executeZunoServerRequest(
       headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
       body: JSON.stringify({
-        mode: 'build',
+        mode,
         promptText,
-        systemPrompt: SYSTEM_PROMPT,
+        systemPrompt: mode === 'edit' ? EDIT_SYSTEM_PROMPT : SYSTEM_PROMPT,
         attachments: serializeAttachmentsForApi(attachments),
       }),
     });
@@ -348,7 +374,7 @@ export async function iterateExistingApp(
   const historyTail = recentMessages.slice(-6);
   const lines: string[] = [
     `EXISTING PROJECT: "${project.title}" (v${project.version})`,
-    `Original prompt: ${project.initialPrompt}`,
+    `Original project brief (background only; do not let it override the latest edit): ${project.initialPrompt}`,
   ];
 
   if (historyTail.length > 0) {
@@ -368,13 +394,13 @@ export async function iterateExistingApp(
     'If the user is chatting or asking a question without requesting code changes, reply helpfully inside <<<SUMMARY>>>.',
     '',
     'Current HTML:',
-    activeHtml.slice(0, 12_000),
+    activeHtml,
     '',
     'Current CSS:',
-    activeCss.slice(0, 9_000),
+    activeCss,
     '',
     'Current JS:',
-    activeJs.slice(0, 12_000)
+    activeJs
   );
 
   const existingFallback: GeneratedAppBundle = {
@@ -392,7 +418,24 @@ export async function iterateExistingApp(
     ],
   };
 
-  const rawText = await executeZunoServerRequest(lines.join('\n'), onStageUpdate);
-  const bundle = parseCraftAiResponse(rawText, existingFallback);
-  return finalizeBundle(`${project.initialPrompt}\n${userPrompt}`, bundle, existingFallback, onStageUpdate);
+  const expectsCodeChange = /\b(add|create|insert|include|remove|delete|hide|show|change|update|replace|move|resize|adjust|redesign|restyle|fix|improve|make|put|implement|build|turn|convert|rename|reorder|reduce|increase|enlarge|shrink|swap|added|removed|deleted|changed)\b/i.test(userPrompt);
+  const rawText = await executeZunoServerRequest(lines.join('\n'), onStageUpdate, undefined, 'edit');
+  let bundle = parseCraftAiResponse(rawText, existingFallback);
+  const unchanged = () => bundle.htmlCode === activeHtml && bundle.cssCode === activeCss && bundle.jsCode === activeJs;
+  if (expectsCodeChange && unchanged()) {
+    onStageUpdate('The first response did not change the website. Asking Zuno to apply the edit...');
+    const retryPrompt = [
+      'IMPORTANT: THE PREVIOUS RESPONSE DID NOT CHANGE ANY CODE. Apply this exact edit now: ' + userPrompt,
+      'Return complete updated HTML, CSS and JS. Do not answer conversationally or only describe the change.',
+      'Current HTML:\n' + activeHtml,
+      'Current CSS:\n' + activeCss,
+      'Current JS:\n' + activeJs,
+    ].join('\n\n');
+    const retryText = await executeZunoServerRequest(retryPrompt, onStageUpdate, undefined, 'edit');
+    bundle = parseCraftAiResponse(retryText, existingFallback);
+  }
+  if (expectsCodeChange && bundle.htmlCode === activeHtml && bundle.cssCode === activeCss && bundle.jsCode === activeJs) {
+    throw new Error('Zuno could not apply that edit. No website code was changed. Please try a more specific instruction.');
+  }
+  return finalizeBundle(userPrompt, bundle, existingFallback, onStageUpdate);
 }
