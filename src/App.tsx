@@ -11,17 +11,13 @@ import { checkServerAiStatus, generateNewApp } from './services/craftAiService';
 import { selectDesignTemplate } from './data/designTemplates';
 import * as storage from './services/projectStorage';
 import {
-  generateAiVisual,
   loadChatHistory,
-  loadCreatedImages,
   saveChatHistory,
-  saveCreatedImages,
   sendUnifiedChatTurn,
 } from './services/unifiedChatService';
 import type {
   AppProject,
   ChatThreadMessage,
-  GeneratedVisualAsset,
   PromptAttachment,
   StudioCapability,
   TemplateType,
@@ -83,7 +79,6 @@ export default function App() {
   const [isChatReplying, setIsChatReplying] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
 
-  const [createdImages, setCreatedImages] = useState<GeneratedVisualAsset[]>(() => loadCreatedImages());
 
   const [projectToRename, setProjectToRename] = useState<AppProject | null>(null);
   const [projectToDelete, setProjectToDelete] = useState<AppProject | null>(null);
@@ -197,30 +192,6 @@ export default function App() {
     }
   };
 
-  const handleGenerateImage = async (prompt: string, attachments: PromptAttachment[] = []) => {
-    if (isBusy) return;
-    setIsBusy(true);
-    setBusyStatus('Generating image with Zuno AI...');
-    setErrorMessage(null);
-
-    try {
-      const asset = await generateAiVisual(prompt, attachments);
-      const next = [asset, ...createdImages].slice(0, 16);
-      setCreatedImages(next);
-      saveCreatedImages(next);
-      setIsBusy(false);
-      setBusyStatus('');
-      setHomePrompt('');
-      setHomeAttachments([]);
-    } catch (err) {
-      setIsBusy(false);
-      setBusyStatus('');
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Image creation did not succeed.'
-      );
-    }
-  };
-
   const handleSendChatTurn = async (text: string, attachments: PromptAttachment[] = []) => {
     if (isChatReplying) return;
     setChatError(null);
@@ -268,8 +239,6 @@ export default function App() {
       setHomeAttachments([]);
       pushRoute('/chat', { view: 'chat' });
       await handleSendChatTurn(trimmed, attachments);
-    } else if (homeCapability === 'image') {
-      await handleGenerateImage(trimmed, homeAttachments);
     } else {
       await handleBuildWebApp(trimmed, 'web_app', homeAttachments);
     }

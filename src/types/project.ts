@@ -2,7 +2,7 @@ export type TemplateType = 'web_app' | 'dashboard' | 'landing_page' | 'utility';
 
 export type ProjectMode = 'standard' | 'creative';
 export type CreativeCategory = '3d_game' | '3d_environment' | 'animation' | 'web_app';
-export type StudioCapability = 'chat' | 'build' | 'image';
+export type StudioCapability = 'chat' | 'build';
 
 export interface CreativeCategoryMeta {
   id: CreativeCategory;
@@ -55,14 +55,6 @@ export interface ChatThreadMessage {
   createdAtMillis: number;
 }
 
-export interface GeneratedVisualAsset {
-  id: string;
-  prompt: string;
-  imageDataUrl: string;
-  caption: string;
-  model: string;
-  createdAtMillis: number;
-}
 
 export interface AppProject {
   id: string;

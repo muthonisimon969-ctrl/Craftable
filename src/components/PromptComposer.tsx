@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import {
   ArrowUp,
   Hammer,
-  Image as ImageIcon,
   MessageSquare,
   Paperclip,
   X,
@@ -30,7 +29,6 @@ const CAPABILITY_OPTIONS: Array<{
 }> = [
   { id: 'build', label: 'Build App', icon: Hammer },
   { id: 'chat', label: 'Chat', icon: MessageSquare },
-  { id: 'image', label: 'Create Image', icon: ImageIcon },
 ];
 
 export function PromptComposer({
@@ -65,15 +63,11 @@ export function PromptComposer({
   const defaultPlaceholder =
     capability === 'chat'
       ? 'Ask anything, brainstorm an idea, or upload an image/file to analyze...'
-      : capability === 'image'
-      ? 'Describe the image or visual concept you want Zuno AI to generate...'
       : 'Describe a website, web app, dashboard, or interactive experience to build...';
 
   const submitLabel =
     capability === 'chat'
       ? 'Ask Zuno'
-      : capability === 'image'
-      ? 'Create Image'
       : 'Start Building';
 
   return (
