@@ -269,8 +269,9 @@ async function executeZunoServerRequest(
       }),
     });
     if (res.ok) {
-      const data = (await res.json()) as { text?: string };
+      const data = (await res.json()) as { text?: string; error?: string };
       clearTimeout(timer);
+      if (data.error) throw new Error(data.error);
       if (data.text) return data.text;
       throw new Error('Zuno AI returned an empty response. Please tap Retry.');
     }
