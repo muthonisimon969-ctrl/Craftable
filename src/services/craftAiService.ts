@@ -254,7 +254,7 @@ async function executeZunoServerRequest(
   onStageUpdate('Connecting to Zuno AI...');
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 54_000);
+  const timer = setTimeout(() => controller.abort(), 170_000);
   try {
     onStageUpdate('Zuno AI is building...');
     const res = await fetch('/api/craft', {
@@ -268,15 +268,15 @@ async function executeZunoServerRequest(
         attachments: serializeAttachmentsForApi(attachments),
       }),
     });
-    clearTimeout(timer);
-
     if (res.ok) {
       const data = (await res.json()) as { text?: string };
+      clearTimeout(timer);
       if (data.text) return data.text;
       throw new Error('Zuno AI returned an empty response. Please tap Retry.');
     }
 
     const errBody = (await res.json().catch(() => null)) as { code?: string; error?: string } | null;
+    clearTimeout(timer);
     if (res.status === 503 || errBody?.code === 'MISSING_SERVER_KEY') {
       throw new Error(
         errBody?.error ||
