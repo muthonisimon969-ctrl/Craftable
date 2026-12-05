@@ -460,7 +460,7 @@ async function requestBuildRepair(
     '',
     'Repair the actual HTML, CSS and JS. Preserve the requested brand and functionality. Keep the exact Zuno output markers and return every required section in full.',
     'For commerce repairs, explicitly add these exact class hooks to the EXISTING relevant HTML elements: zuno-hero-layout on the hero section/container; zuno-hero-media on the hero image frame or image; zuno-product-grid on the product collection container; zuno-product-card on every product card. Ensure the HTML itself contains these classes, not only the CSS. Keep the current page structure and design; make the smallest targeted corrections.',
-    'Ensure the CSS includes a 16:9 hero visual, square 1:1 product images with object-fit:contain, two product columns at max-width:640px, and a balanced two-column hero plus 3–4 product columns at min-width:1024px. Put each required media rule in the correct breakpoint.';
+    'Ensure the CSS includes a 16:9 hero visual, square 1:1 product images with object-fit:contain, two product columns at max-width:640px, and a balanced two-column hero plus 3–4 product columns at min-width:1024px. Put each required media rule in the correct breakpoint.',
     'Do not remove working features. Keep all image sources restricted to the approved Supabase URLs already present in the draft; do not add or alter image URLs.',
     '',
     'CURRENT DRAFT:',
