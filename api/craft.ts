@@ -576,7 +576,7 @@ export default async function handler(req: HttpReq, res: HttpRes): Promise<void>
 
   let lastError = 'No configured AI provider returned a response.';
   // Leave room for two quality-repair passes and the final response inside Vercel's function limit.
-  const executionDeadline = Date.now() + 165_000;
+  const executionDeadline = Date.now() + 180_000;
   let keepAliveTimer: ReturnType<typeof setInterval> | null = null;
   const finishLongResponse = (payload: unknown) => {
     if (keepAliveTimer) clearInterval(keepAliveTimer);
